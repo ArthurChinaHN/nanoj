@@ -2,18 +2,21 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>试卷列表与筛选系统</title>
-    
+    <title>答卷筛选页面</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="../../node_modules/bootstrap/dist/css/bootstrap.min.css">
+    <!-- bootstrap-select CSS -->
+    <link rel="stylesheet" href="../../node_modules/bootstrap-select/dist/css/bootstrap-select.min.css">
+
     <script src="../../public/jquery-3.7.1.min.js"></script>
+    <script src="../../node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../node_modules/bootstrap-select/dist/js/bootstrap-select.min.js"></script>
+    <script src="main.js"></script>
+    <!-- chart.js 建议单独页面用 type=module，如果不需要可移除 -->
+    <script type="module" src="../../node_modules/chart.js/dist/chart.umd.js"></script>
 
-    <!-- chart.js -->
-    <script type="module" src="../../node_modules/chart.js/dist/chart.umd.js">
-        import { Chart } from './node_modules/chart.js/dist/chart.umd.js';
-    </script>
-
-    <script src="main.js" type="module"></script>
     <style>
+        /* 筛选区域样式 */
         .filter-section {
             background: linear-gradient(135deg, rgba(30, 136, 229, 0.8), rgba(13, 71, 161, 0.9));
             backdrop-filter: blur(10px);
@@ -24,23 +27,27 @@
             border: 1px solid rgba(255, 255, 255, 0.18);
             color: white;
         }
-        
+
         .filter-section .form-label {
             color: white;
             font-weight: 600;
         }
-        
+
         .filter-section .bootstrap-select .btn {
             background: rgba(255, 255, 255, 0.9);
             border: 1px solid rgba(255, 255, 255, 0.3);
             border-radius: 6px;
+            color: #333; /* 确保按钮文字颜色可见 */
         }
-        
+
         .filter-section .bootstrap-select .dropdown-menu {
             border-radius: 8px;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+            max-height: 200px; /* 限制下拉菜单高度 */
+            overflow-y: auto; /* 添加滚动条 */
         }
-        
+
+        /* 按钮样式 */
         .glass-btn {
             background: rgba(255, 255, 255, 0.25);
             border: 1px solid rgba(255, 255, 255, 0.3);
@@ -48,57 +55,66 @@
             border-radius: 8px;
             padding: 10px 20px;
             transition: all 0.3s ease;
+            margin-right: 10px; /* 按钮间距 */
         }
-        
+
         .glass-btn:hover {
             background: rgba(255, 255, 255, 0.4);
             transform: translateY(-2px);
+            color: white;
         }
-        
+
+        /* 试卷卡片样式 */
         .question-card {
             transition: all 0.3s ease;
             margin-bottom: 15px;
             border-radius: 10px;
             overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
-        
+
         .question-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
         }
-        
-        body {
-            background-color: #f8f9fa;
-            padding-bottom: 50px;
-        }
-        
+
+        /* 标题样式 */
         .header-title {
             color: #1a56db;
             margin: 25px 0;
             font-weight: 700;
             text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
         }
+
+        /* 无结果提示样式 */
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
     </style>
 </head>
 <body>
     <div class="container py-4">
-        <h1 class="text-center header-title">试卷筛选系统</h1>
+        <h1 class="text-center header-title">答卷筛选页面</h1>
         
         <!-- 筛选区域 -->
         <div class="filter-section">
             <div class="row">
-                <!-- 学会选择 -->
-                <div class="col-md-4 mb-3">
-                    <label for="instituteFilter" class="form-label">选择学会</label>
-                    <select class="form-control selectpicker" id="instituteFilter" multiple data-max-options="1">
-                        <option value="computer">计算机学会</option>
+                <!-- 第一级：比赛/考级选择 -->
+                <div class="col-md-3 mb-3">
+                    <label for="competitionFilter" class="form-label">比赛/考级选择</label>
+                    <select class="form-control selectpicker" id="competitionFilter" multiple data-max-options="1">
                         <option value="electronic">电子学会</option>
+                        <option value="computer">计算机学会</option>
+                        <option value="lanqiao">蓝桥杯</option>
+                        <option value="other">其余白名单比赛</option>
                     </select>
                 </div>
                 
-                <!-- 级别选择 -->
-                <div class="col-md-4 mb-3">
-                    <label for="levelFilter" class="form-label">选择级别</label>
+                <!-- 第二级：级别选择 -->
+                <div class="col-md-3 mb-3">
+                    <label for="levelFilter" class="form-label">级别选择</label>
                     <select class="form-control selectpicker" id="levelFilter" multiple>
                         <option value="1">1级</option>
                         <option value="2">2级</option>
@@ -110,14 +126,25 @@
                         <option value="8">8级</option>
                         <option value="9">9级</option>
                         <option value="10">10级</option>
+                        <option value="none">无级别</option>
                     </select>
                 </div>
                 
-                <!-- 其他分类 (为未来扩展预留) -->
-                <div class="col-md-4 mb-3">
-                    <label for="categoryFilter" class="form-label">其他分类</label>
-                    <select class="form-control selectpicker" id="categoryFilter" multiple>
-                        <!-- 这里可以添加更多筛选选项 -->
+                <!-- 第三级：语言选择 -->
+                <div class="col-md-3 mb-3">
+                    <label for="languageFilter" class="form-label">语言选择</label>
+                    <select class="form-control selectpicker" id="languageFilter" multiple>
+                        <option value="scratch">Scratch</option>
+                        <option value="python">Python</option>
+                        <option value="cpp">C++</option>
+                    </select>
+                </div>
+                
+                <!-- 第四级：其余选择 -->
+                <div class="col-md-3 mb-3">
+                    <label for="otherFilter" class="form-label">其余选择</label>
+                    <select class="form-control selectpicker" id="otherFilter" multiple>
+                        <!-- 空白，无选项 -->
                     </select>
                 </div>
             </div>
@@ -137,31 +164,87 @@
     </div>
 
 
-
     <script>
-        
-
-        
         // 示例试卷数据
         const papersData = [
-            { id: 1, title: "计算机学会认证考试 - 1级", institute: "computer", level: 1, description: "计算机学会1级认证考试试卷" },
-            { id: 2, title: "计算机学会认证考试 - 2级", institute: "computer", level: 2, description: "计算机学会2级认证考试试卷" },
-            { id: 3, title: "电子学会认证考试 - 1级", institute: "electronic", level: 1, description: "电子学会1级认证考试试卷" },
-            { id: 4, title: "电子学会认证考试 - 3级", institute: "electronic", level: 3, description: "电子学会3级认证考试试卷" },
-            { id: 5, title: "计算机学会认证考试 - 5级", institute: "computer", level: 5, description: "计算机学会5级认证考试试卷" },
-            { id: 6, title: "电子学会认证考试 - 5级", institute: "electronic", level: 5, description: "电子学会5级认证考试试卷" },
-            { id: 7, title: "计算机学会认证考试 - 7级", institute: "computer", level: 7, description: "计算机学会7级认证考试试卷" },
-            { id: 8, title: "电子学会认证考试 - 8级", institute: "electronic", level: 8, description: "电子学会8级认证考试试卷" },
-            { id: 9, title: "计算机学会认证考试 - 10级", institute: "computer", level: 10, description: "计算机学会10级认证考试试卷" },
-            { id: 10, title: "电子学会认证考试 - 10级", institute: "electronic", level: 10, description: "电子学会10级认证考试试卷" }
+            { 
+                id: 1, 
+                title: "电子学会认证考试 - 1级", 
+                competition: "electronic", 
+                level: "1", 
+                language: "scratch", 
+                description: "电子学会1级认证考试试卷，使用Scratch语言。" 
+            },
+            { 
+                id: 2, 
+                title: "电子学会认证考试 - 2级", 
+                competition: "electronic", 
+                level: "2", 
+                language: "python", 
+                description: "电子学会2级认证考试试卷，使用Python语言。" 
+            },
+            { 
+                id: 3, 
+                title: "计算机学会认证考试 - 1级", 
+                competition: "computer", 
+                level: "1", 
+                language: "cpp", 
+                description: "计算机学会1级认证考试试卷，使用C++语言。" 
+            },
+            { 
+                id: 4, 
+                title: "计算机学会认证考试 - 3级", 
+                competition: "computer", 
+                level: "3", 
+                language: "python", 
+                description: "计算机学会3级认证考试试卷，使用Python语言。" 
+            },
+            { 
+                id: 5, 
+                title: "蓝桥杯认证考试 - 5级", 
+                competition: "lanqiao", 
+                level: "5", 
+                language: "cpp", 
+                description: "蓝桥杯5级认证考试试卷，使用C++语言。" 
+            },
+            { 
+                id: 6, 
+                title: "蓝桥杯认证考试 - 7级", 
+                competition: "lanqiao", 
+                level: "7", 
+                language: "python", 
+                description: "蓝桥杯7级认证考试试卷，使用Python语言。" 
+            },
+            { 
+                id: 7, 
+                title: "其余白名单比赛认证考试 - 10级", 
+                competition: "other", 
+                level: "10", 
+                language: "scratch", 
+                description: "其余白名单比赛10级认证考试试卷，使用Scratch语言。" 
+            },
+            { 
+                id: 8, 
+                title: "计算机学会认证考试 - 无级别", 
+                competition: "computer", 
+                level: "none", 
+                language: "cpp", 
+                description: "计算机学会无级别认证考试试卷，使用C++语言。" 
+            },
+            // 您可以根据需要添加更多试卷数据
         ];
 
         // 初始化页面
         $(document).ready(function() {
-            // 初始化选择框
-            $('.selectpicker').selectpicker();
+            // 初始化所有 selectpicker
+            $('.selectpicker').selectpicker({
+                'liveSearch': true, // 启用搜索功能（可选）
+                'actionsBox': true, // 显示全选/取消全选按钮（可选）
+                'deselectAllText': '取消全选',
+                'selectAllText': '全选',
+            });
             
-            // 渲染试卷列表
+            // 渲染所有试卷列表
             renderPapers(papersData);
             
             // 绑定筛选按钮事件
@@ -171,29 +254,43 @@
             
             // 绑定重置按钮事件
             $('#resetButton').on('click', function() {
-                $('#instituteFilter').selectpicker('deselectAll');
-                $('#levelFilter').selectpicker('deselectAll');
-                $('#categoryFilter').selectpicker('deselectAll');
-                renderPapers(papersData);
+                resetFilters();
             });
         });
 
         // 应用筛选条件
         function applyFilters() {
-            const selectedInstitutes = $('#instituteFilter').val() || [];
-            const selectedLevels = $('#levelFilter').val() ? $('#levelFilter').val().map(Number) : [];
-            
+            const selectedCompetitions = $('#competitionFilter').val() || [];
+            const selectedLevels = $('#levelFilter').val() || [];
+            const selectedLanguages = $('#languageFilter').val() || [];
+            const selectedOthers = $('#otherFilter').val() || []; // 无选项，始终为空
+
             const filteredPapers = papersData.filter(paper => {
-                // 学会筛选
-                const instituteMatch = selectedInstitutes.length === 0 || selectedInstitutes.includes(paper.institute);
+                // 比赛/考级筛选
+                const competitionMatch = selectedCompetitions.length === 0 || selectedCompetitions.includes(paper.competition);
                 
                 // 级别筛选
                 const levelMatch = selectedLevels.length === 0 || selectedLevels.includes(paper.level);
                 
-                return instituteMatch && levelMatch;
+                // 语言筛选
+                const languageMatch = selectedLanguages.length === 0 || selectedLanguages.includes(paper.language);
+                
+                // 其余选择筛选（始终为真，因为无选项）
+                const otherMatch = selectedOthers.length === 0;
+
+                return competitionMatch && levelMatch && languageMatch && otherMatch;
             });
             
             renderPapers(filteredPapers);
+        }
+
+        // 重置所有筛选条件
+        function resetFilters() {
+            $('#competitionFilter').selectpicker('deselectAll');
+            $('#levelFilter').selectpicker('deselectAll');
+            $('#languageFilter').selectpicker('deselectAll');
+            $('#otherFilter').selectpicker('deselectAll');
+            renderPapers(papersData); // 重新渲染所有试卷
         }
 
         // 渲染试卷列表
@@ -202,11 +299,49 @@
             $paperList.empty();
             
             if (papers.length === 0) {
-                $paperList.html('<div class="col-12 text-center py-4"><p>没有找到符合条件的试卷</p></div>');
+                $paperList.html('<div class="col-12"><div class="no-results"><p>没有找到符合条件的试卷</p></div></div>');
                 return;
             }
             
             papers.forEach(paper => {
+                // 获取比赛/考级中文名称
+                let competitionName = '';
+                switch(paper.competition) {
+                    case 'electronic':
+                        competitionName = '电子学会';
+                        break;
+                    case 'computer':
+                        competitionName = '计算机学会';
+                        break;
+                    case 'lanqiao':
+                        competitionName = '蓝桥杯';
+                        break;
+                    case 'other':
+                        competitionName = '其余白名单比赛';
+                        break;
+                    default:
+                        competitionName = '未知';
+                }
+
+                // 获取级别中文名称
+                let levelName = paper.level === 'none' ? '无级别' : `${paper.level}级`;
+
+                // 获取语言中文名称
+                let languageName = '';
+                switch(paper.language) {
+                    case 'scratch':
+                        languageName = 'Scratch';
+                        break;
+                    case 'python':
+                        languageName = 'Python';
+                        break;
+                    case 'cpp':
+                        languageName = 'C++';
+                        break;
+                    default:
+                        languageName = '未知';
+                }
+
                 const paperCard = `
                     <div class="col-md-6 col-lg-4">
                         <div class="card question-card">
@@ -214,8 +349,9 @@
                                 <h5 class="card-title">${paper.title}</h5>
                                 <p class="card-text">${paper.description}</p>
                                 <div class="badges mb-2">
-                                    <span class="badge bg-primary">${paper.institute === 'computer' ? '计算机学会' : '电子学会'}</span>
-                                    <span class="badge bg-secondary">${paper.level}级</span>
+                                    <span class="badge bg-primary">${competitionName}</span>
+                                    <span class="badge bg-secondary">${levelName}</span>
+                                    <span class="badge bg-info">${languageName}</span>
                                 </div>
                                 <a href="#" class="btn btn-sm btn-outline-primary">查看试卷</a>
                             </div>

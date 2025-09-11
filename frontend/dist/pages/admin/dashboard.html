@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成绩分析管理系统</title>
+
+    <script src="../../public/jquery-3.7.1.min.js"></script>
+    
+    <!-- chart.js -->
+
+    <style>
+        :root {
+            --scratch-color: rgba(255, 99, 132, 0.8);
+            --python-color: rgba(54, 162, 235, 0.8);
+            --cpp-color: rgba(255, 206, 86, 0.8);
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            padding-bottom: 50px;
+        }
+        
+        .dashboard-header {
+            background: linear-gradient(135deg, rgba(30, 136, 229, 0.9), rgba(13, 71, 161, 0.95));
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 25px;
+            border-radius: 0 0 15px 15px;
+        }
+        
+        .card {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, rgba(30, 136, 229, 0.1), rgba(13, 71, 161, 0.15));
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            font-weight: 600;
+        }
+        
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, rgba(30, 136, 229, 0.9), rgba(13, 71, 161, 0.95));
+        }
+        
+        .nav-pills .nav-link {
+            color: #1a56db;
+        }
+        
+        .filter-section {
+            background-color: rgba(13, 71, 161, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .subject-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        
+        .badge-scratch {
+            background-color: var(--scratch-color);
+            color: white;
+        }
+        
+        .badge-python {
+            background-color: var(--python-color);
+            color: white;
+        }
+        
+        .badge-cpp {
+            background-color: var(--cpp-color);
+            color: white;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+        
+        .stats-box {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: rgba(13, 71, 161, 0.05);
+            margin-bottom: 15px;
+        }
+        
+        .stats-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a56db;
+        }
+        
+        .stats-label {
+            font-size: 14px;
+            color: #6b7280;
+        }
+    </style>
+  <script type="module" crossorigin src="/assets/admin-VUsphN_k.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/jquery-kvELUo8Z.js">
+  <link rel="modulepreload" crossorigin href="/assets/bootstrap.min-C03_wDTu.js">
+  <link rel="stylesheet" crossorigin href="/assets/main-C11chwFa.css">
+</head>
+<body>
+    <!-- 顶部标题栏 -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1>成绩分析管理系统</h1>
+                    <p class="lead">可视化分析Scratch、Python和C++成绩数据</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <span class="badge bg-light text-dark">最后更新: 2023年12月15日</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 筛选区域 -->
+        <div class="filter-section">
+            <div class="row">
+                <div class="col-md-3">
+                    <label for="timeRange" class="form-label">时间范围</label>
+                    <select class="form-select" id="timeRange">
+                        <option value="all">全部时间</option>
+                        <option value="semester">本学期</option>
+                        <option value="month">近一个月</option>
+                        <option value="week">近一周</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="subjectSelect" class="form-label">选择科目</label>
+                    <select class="form-select" id="subjectSelect">
+                        <option value="all">所有科目</option>
+                        <option value="scratch">Scratch</option>
+                        <option value="python">Python</option>
+                        <option value="cpp">C++</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="studentSelect" class="form-label">选择学生</label>
+                    <select class="form-select" id="studentSelect">
+                        <option value="all">所有学生</option>
+                        <option value="1">张三</option>
+                        <option value="2">李四</option>
+                        <option value="3">王五</option>
+                        <option value="4">赵六</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="examSelect" class="form-label">选择试卷</label>
+                    <select class="form-select" id="examSelect">
+                        <option value="all">所有试卷</option>
+                        <option value="1">期中考试</option>
+                        <option value="2">期末考试</option>
+                        <option value="3">月考一</option>
+                        <option value="4">月考二</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 text-center">
+                    <button class="btn btn-primary">应用筛选</button>
+                    <button class="btn btn-outline-secondary">重置筛选</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据概览 -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="stats-box">
+                    <div class="stats-value">87.2</div>
+                    <div class="stats-label">Scratch平均分</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-box">
+                    <div class="stats-value">83.5</div>
+                    <div class="stats-label">Python平均分</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stats-box">
+                    <div class="stats-value">79.8</div>
+                    <div class="stats-label">C++平均分</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导航选项卡 -->
+        <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="pills-subject-tab" data-bs-toggle="pill" data-bs-target="#pills-subject" type="button" role="tab">科目总分趋势</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-exam-tab" data-bs-toggle="pill" data-bs-target="#pills-exam" type="button" role="tab">单科试卷趋势</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-student-tab" data-bs-toggle="pill" data-bs-target="#pills-student" type="button" role="tab">学生分数趋势</button>
+            </li>
+        </ul>
+
+        <!-- 选项卡内容 -->
+        <div class="tab-content" id="pills-tabContent">
+            <!-- 科目总分趋势 -->
+            <div class="tab-pane fade show active" id="pills-subject" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        三科总分变化趋势
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="subjectTrendChart"></canvas>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5>分析说明</h5>
+                                <p>从整体趋势来看，Scratch科目的平均分最高且相对稳定，Python科目呈现上升趋势，而C++科目虽然起点较低但进步明显。</p>
+                                <p>这可能反映了不同编程语言的学习曲线特点：Scratch作为图形化编程语言入门更容易[1](@ref)，Python在数据科学和人工智能领域应用广泛因而学生兴趣较高[1](@ref)，C++由于复杂度较高初期学习难度较大但后期掌握后进步显著[1,3](@ref)。</p>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header">最新成绩分布</div>
+                                    <div class="card-body">
+                                        <canvas id="subjectPieChart" height="200"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 单科试卷趋势 -->
+            <div class="tab-pane fade" id="pills-exam" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        单科试卷分数趋势
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <ul class="nav nav-pills">
+                                    <li class="nav-item">
+                                        <a class="nav-link active subject-filter" data-subject="scratch" href="#">Scratch</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link subject-filter" data-subject="python" href="#">Python</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link subject-filter" data-subject="cpp" href="#">C++</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="examTrendChart"></canvas>
+                        </div>
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <h5>试卷难度分析</h5>
+                                <p>从各科试卷趋势来看，Scratch试卷分数普遍较高且稳定，Python试卷分数波动较大，C++试卷前期分数较低但后期有明显提升。</p>
+                                <p>这反映了不同编程语言的特点：Scratch作为入门语言难度较低[1](@ref)，Python应用广泛但深度学习后难度增加[1](@ref)，C++初期学习曲线陡峭但掌握后成绩提升明显[1,3](@ref)。</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h5>教学建议</h5>
+                                <ul>
+                                    <li>对于Scratch：可以适当增加挑战性题目，避免学习停滞</li>
+                                    <li>对于Python：加强项目实践，提高应用能力</li>
+                                    <li>对于C++：提供更多基础训练和算法练习</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 学生分数趋势 -->
+            <div class="tab-pane fade" id="pills-student" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        学生个人分数趋势
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <select class="form-select" id="studentSelectChart">
+                                    <option value="1">张三</option>
+                                    <option value="2">李四</option>
+                                    <option value="3">王五</option>
+                                    <option value="4">赵六</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <select class="form-select" id="subjectSelectChart">
+                                    <option value="all">所有科目</option>
+                                    <option value="scratch">Scratch</option>
+                                    <option value="python">Python</option>
+                                    <option value="cpp">C++</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="studentTrendChart"></canvas>
+                        </div>
+                        <div class="row mt-4">
+                            <div class="col-md-12">
+                                <h5>个人学习分析</h5>
+                                <p>从学生个人趋势来看，不同学生在各科表现上存在差异。有些学生可能在Scratch上表现优异，但在C++上遇到困难，反之亦然。</p>
+                                <p>编程学习需要不同的思维方式，Scratch注重逻辑和创意[1](@ref)，Python强调实用性和效率[1](@ref)，C++则需要更深入的计算机科学知识和算法能力[1,3](@ref)。教师可以根据学生的特点提供个性化指导。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    
+    <script>
+
+        // 模拟数据
+        const examDates = ['9月1日', '9月15日', '10月1日', '10月15日', '11月1日', '11月15日', '12月1日'];
+        
+        const subjectData = {
+            scratch: [85, 88, 87, 90, 89, 92, 91],
+            python: [78, 80, 82, 85, 84, 87, 89],
+            cpp: [72, 75, 77, 80, 82, 84, 86]
+        };
+        
+        const examData = {
+            scratch: [
+                [80, 85, 88, 90, 92, 91, 93],
+                [85, 82, 87, 89, 90, 92, 94],
+                [90, 88, 86, 91, 93, 90, 92]
+            ],
+            python: [
+                [75, 78, 80, 82, 85, 84, 86],
+                [80, 82, 84, 81, 83, 85, 88],
+                [70, 75, 78, 80, 82, 85, 87]
+            ],
+            cpp: [
+                [65, 70, 72, 75, 78, 80, 82],
+                [70, 72, 75, 77, 80, 82, 84],
+                [68, 72, 70, 75, 78, 80, 83]
+            ]
+        };
+        
+        const studentData = {
+            1: {
+                name: "张三",
+                scratch: [82, 85, 88, 90, 92, 91, 93],
+                python: [80, 82, 85, 87, 89, 88, 90],
+                cpp: [75, 78, 80, 82, 85, 84, 86]
+            },
+            2: {
+                name: "李四",
+                scratch: [88, 86, 90, 89, 91, 93, 92],
+                python: [75, 78, 80, 82, 84, 87, 89],
+                cpp: [70, 72, 75, 78, 80, 82, 84]
+            },
+            3: {
+                name: "王五",
+                scratch: [90, 88, 92, 91, 89, 90, 92],
+                python: [85, 87, 84, 86, 88, 90, 92],
+                cpp: [80, 82, 78, 81, 83, 85, 87]
+            },
+            4: {
+                name: "赵六",
+                scratch: [85, 87, 86, 88, 90, 89, 91],
+                python: [78, 80, 82, 84, 86, 85, 87],
+                cpp: [72, 75, 77, 80, 82, 84, 86]
+            }
+        };
+        
+        // 初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            // 科目趋势图
+            const subjectCtx = document.getElementById('subjectTrendChart').getContext('2d');
+            const subjectChart = new Chart(subjectCtx, {
+                type: 'line',
+                data: {
+                    labels: examDates,
+                    datasets: [
+                        {
+                            label: 'Scratch',
+                            data: subjectData.scratch,
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Python',
+                            data: subjectData.python,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'C++',
+                            data: subjectData.cpp,
+                            borderColor: 'rgba(255, 206, 86, 1)',
+                            backgroundColor: 'rgba(255, 206, 86, 0.2)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '三科平均分变化趋势'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 60,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '平均分'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 科目饼图
+            const subjectPieCtx = document.getElementById('subjectPieChart').getContext('2d');
+            const subjectPieChart = new Chart(subjectPieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Scratch', 'Python', 'C++'],
+                    datasets: [{
+                        data: [91, 89, 86],
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // 试卷趋势图
+            const examCtx = document.getElementById('examTrendChart').getContext('2d');
+            const examChart = new Chart(examCtx, {
+                type: 'line',
+                data: {
+                    labels: examDates,
+                    datasets: [
+                        {
+                            label: '试卷一',
+                            data: examData.scratch[0],
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: '试卷二',
+                            data: examData.scratch[1],
+                            borderColor: 'rgba(255, 99, 132, 0.6)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: '试卷三',
+                            data: examData.scratch[2],
+                            borderColor: 'rgba(255, 99, 132, 0.3)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Scratch科目试卷分数趋势'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 60,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '分数'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 学生趋势图
+            const studentCtx = document.getElementById('studentTrendChart').getContext('2d');
+            const studentChart = new Chart(studentCtx, {
+                type: 'line',
+                data: {
+                    labels: examDates,
+                    datasets: [
+                        {
+                            label: 'Scratch',
+                            data: studentData[1].scratch,
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Python',
+                            data: studentData[1].python,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'C++',
+                            data: studentData[1].cpp,
+                            borderColor: 'rgba(255, 206, 86, 1)',
+                            backgroundColor: 'rgba(255, 206, 86, 0.1)',
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '张三各科成绩趋势'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 60,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '分数'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 科目筛选事件
+            document.querySelectorAll('.subject-filter').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // 更新活跃状态
+                    document.querySelectorAll('.subject-filter').forEach(link => {
+                        link.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // 获取选择的科目
+                    const subject = this.dataset.subject;
+                    
+                    // 更新图表数据
+                    examChart.data.datasets = [
+                        {
+                            label: '试卷一',
+                            data: examData[subject][0],
+                            borderColor: subject === 'scratch' ? 'rgba(255, 99, 132, 1)' : 
+                                      subject === 'python' ? 'rgba(54, 162, 235, 1)' : 'rgba(255, 206, 86, 1)',
+                            backgroundColor: subject === 'scratch' ? 'rgba(255, 99, 132, 0.1)' : 
+                                          subject === 'python' ? 'rgba(54, 162, 235, 0.1)' : 'rgba(255, 206, 86, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: '试卷二',
+                            data: examData[subject][1],
+                            borderColor: subject === 'scratch' ? 'rgba(255, 99, 132, 0.6)' : 
+                                      subject === 'python' ? 'rgba(54, 162, 235, 0.6)' : 'rgba(255, 206, 86, 0.6)',
+                            backgroundColor: subject === 'scratch' ? 'rgba(255, 99, 132, 0.1)' : 
+                                          subject === 'python' ? 'rgba(54, 162, 235, 0.1)' : 'rgba(255, 206, 86, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: '试卷三',
+                            data: examData[subject][2],
+                            borderColor: subject === 'scratch' ? 'rgba(255, 99, 132, 0.3)' : 
+                                      subject === 'python' ? 'rgba(54, 162, 235, 0.3)' : 'rgba(255, 206, 86, 0.3)',
+                            backgroundColor: subject === 'scratch' ? 'rgba(255, 99, 132, 0.1)' : 
+                                          subject === 'python' ? 'rgba(54, 162, 235, 0.1)' : 'rgba(255, 206, 86, 0.1)',
+                            tension: 0.3
+                        }
+                    ];
+                    
+                    // 更新标题
+                    examChart.options.plugins.title.text = 
+                        (subject === 'scratch' ? 'Scratch' : 
+                         subject === 'python' ? 'Python' : 'C++') + '科目试卷分数趋势';
+                    
+                    examChart.update();
+                });
+            });
+
+            // 学生选择事件
+            document.getElementById('studentSelectChart').addEventListener('change', function() {
+                const studentId = this.value;
+                const subject = document.getElementById('subjectSelectChart').value;
+                
+                updateStudentChart(studentId, subject);
+            });
+
+            // 科目选择事件
+            document.getElementById('subjectSelectChart').addEventListener('change', function() {
+                const studentId = document.getElementById('studentSelectChart').value;
+                const subject = this.value;
+                
+                updateStudentChart(studentId, subject);
+            });
+
+            // 更新学生图表函数
+            function updateStudentChart(studentId, subject) {
+                const student = studentData[studentId];
+                
+                if (subject === 'all') {
+                    studentChart.data.datasets = [
+                        {
+                            label: 'Scratch',
+                            data: student.scratch,
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Python',
+                            data: student.python,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'C++',
+                            data: student.cpp,
+                            borderColor: 'rgba(255, 206, 86, 1)',
+                            backgroundColor: 'rgba(255, 206, 86, 0.1)',
+                            tension: 0.3
+                        }
+                    ];
+                } else {
+                    studentChart.data.datasets = [
+                        {
+                            label: subject === 'scratch' ? 'Scratch' : 
+                                  subject === 'python' ? 'Python' : 'C++',
+                            data: subject === 'scratch' ? student.scratch : 
+                                 subject === 'python' ? student.python : student.cpp,
+                            borderColor: subject === 'scratch' ? 'rgba(255, 99, 132, 1)' : 
+                                      subject === 'python' ? 'rgba(54, 162, 235, 1)' : 'rgba(255, 206, 86, 1)',
+                            backgroundColor: subject === 'scratch' ? 'rgba(255, 99, 132, 0.1)' : 
+                                          subject === 'python' ? 'rgba(54, 162, 235, 0.1)' : 'rgba(255, 206, 86, 0.1)',
+                            tension: 0.3
+                        }
+                    ];
+                }
+                
+                studentChart.options.plugins.title.text = 
+                    student.name + (subject === 'all' ? '各科成绩趋势' : 
+                    (subject === 'scratch' ? ' Scratch' : 
+                     subject === 'python' ? ' Python' : ' C++') + '成绩趋势');
+                
+                studentChart.update();
+            }
+        });
+    </script>
+</body>
+</html>

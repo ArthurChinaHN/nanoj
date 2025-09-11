@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超级登录 - SuperX</title>
+    <script src="./public/jquery-3.7.1.min.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 var(--glass-shadow);
+            padding: 2.5rem;
+            color: #fff;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header h2 {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            opacity: 0.8;
+        }
+
+        .form-control {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .input-group-text {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+        }
+
+        .form-check-input {
+            margin-top: 0.15rem;
+        }
+
+        .form-check-label, .login-links a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .login-links a:hover {
+            opacity: 0.7;
+        }
+
+        .btn-login {
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 576px) {
+            .glass-card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+  <script type="module" crossorigin src="/assets/main-DcK30sFi.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/jquery-kvELUo8Z.js">
+  <link rel="stylesheet" crossorigin href="/assets/main-C11chwFa.css">
+</head>
+<body>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="glass-card">
+                <div class="login-header">
+                    <h2>欢迎回来</h2>
+                    <p>请输入您的账号信息登录SuperX</p>
+                </div>
+                <form>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名或邮箱</label>
+                        <input type="text" class="form-control" id="username" placeholder="请输入用户名或邮箱" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密码</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="password" placeholder="请输入密码" required>
+                            <span class="input-group-text" id="togglePassword">
+                                <i class="fa fa-eye"></i> <!-- 修正后的Font Awesome图标 -->
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe">
+                        <label class="form-check-label" for="rememberMe">记住我</label>
+                        <a href="#" class="float-end">忘记密码？</a>
+                    </div>
+                    <button type="submit" class="btn btn-login w-100 mb-3">登录</button>
+                    <div class="text-center">
+                        <span class="text-muted">没有账号？</span>
+                        <a href="#" class="signup">立即注册</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    
+    // 密码显隐功能
+    document.getElementById('togglePassword').addEventListener('click', function () {
+        const passwordInput = document.getElementById('password');
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        
+        // 切换眼睛图标
+        const icon = this.querySelector('i');
+        if (type === 'text') {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    });
+    $(document).ready(function() {
+    // 监听表单提交事件
+    $('form').on('submit', function(e) {
+        e.preventDefault(); // 阻止表单默认提交行为[2,5](@ref)
+
+        // 获取用户名和密码输入框的值[8](@ref)
+        var username = $('#username').val().trim();
+        var password = $('#password').val().trim();
+
+        // 简单的前端验证
+        if (!username) {
+            alert('请输入用户名或邮箱');
+            $('#username').focus();
+            return;
+        }
+        if (!password) {
+            alert('请输入密码');
+            $('#password').focus();
+            return;
+        }
+
+        // 显示加载状态（可选）
+        // $('.btn-login').html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 登录中...').prop('disabled', true);
+
+        // 发送AJAX请求[1,3](@ref)
+        $.ajax({
+            url: 'http://127.0.0.1:5000/auth/api/login',
+            type: 'POST',
+            contentType: 'application/json', // 发送JSON格式数据
+            data: JSON.stringify({ // 将数据转换为JSON字符串[4](@ref)
+                username: username,
+                password: password
+            }),
+            success: function(res) {
+                console.log('登录成功:', res);
+                // 根据返回结果进行处理
+                if (res.code === 200 && res.role=="admin") {
+                    // 登录成功，保存token或用户信息（可选）
+                    // localStorage.setItem('userToken', res.token);[6](@ref)
+                    // 跳转到首页或仪表板
+                    alert('登录成功！');
+                    window.location.href = '/pages/admin/dashboard.html'; // 重定向页面
+                } else if(res.code && res.role=="student") {
+                    alert('登录成功！')
+                    window.location.href = '/pages/student/testPaperFilter.html'
+                }else{
+                    // 登录失败，显示错误信息
+                    alert('登录失败: ' + res.msg);
+                }
+                
+            },
+            error: function(xhr, status, error) {
+                console.error('登录请求错误:', error);
+                // 处理错误情况
+                if (xhr.status === 401) {
+                    alert('用户名或密码错误');
+                } else if (xhr.status === 0) {
+                    alert('网络连接失败，请检查网络或服务器是否启动');
+                } else {
+                    alert('登录过程中发生错误: ' + xhr.statusText);
+                }
+            },
+            complete: function() {
+                // 请求完成后的操作（无论成功或失败都会执行）
+                // 恢复按钮状态（如果之前修改了）
+                // $('.btn-login').text('登录').prop('disabled', false);
+            }
+        });
+    });
+});
+</script>
+
+</body>
+</html>

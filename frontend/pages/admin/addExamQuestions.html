@@ -82,7 +82,19 @@
                         <label class="form-label">月份</label>
                         <select class="selectpicker form-control" id="exam_month" name="exam_month" required>
                             <option value="">请选择</option>
-                            ${[...Array(12)].map((_,i)=>`<option value="${i+1}">${i+1}月</option>`).join('')}
+                            <option value="1">1月</option>
+                            <option value="2">2月</option>  
+                            <option value="3">3月</option>
+                            <option value="4">4月</option>
+                            <option value="5">5月</option>
+                            <option value="6">6月</option>
+                            <option value="7">7月</option>
+                            <option value="8">8月</option>
+                            <option value="9">9月</option>
+                            <option value="10">10月</option>
+                            <option value="11">11月</option>
+                            <option value="12">12月</option>
+
                         </select>
                     </div>
                 </div>
@@ -327,14 +339,10 @@ $(function(){
         // 这里可以添加表单验证逻辑
         const formData = new FormData(this);
         
-        // 模拟提交过程
-        console.log('表单数据准备提交:', Object.fromEntries(formData));
-        alert('表单数据已准备就绪，可以提交到服务器处理');
-        
         // 实际使用时，这里应该是AJAX提交
-        /*
+        
         $.ajax({
-            url: 'your-api-endpoint',
+            url: 'http://127.0.0.1:5000/exam/add_question_with_options', // 替换为实际的后端接口
             type: 'POST',
             data: formData,
             processData: false,
@@ -346,7 +354,7 @@ $(function(){
                 alert('提交失败: ' + error);
             }
         });
-        */
+        
     });
 });
 </script>

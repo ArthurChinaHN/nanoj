@@ -94,7 +94,6 @@
                             <option value="10">10月</option>
                             <option value="11">11月</option>
                             <option value="12">12月</option>
-
                         </select>
                     </div>
                 </div>
@@ -109,11 +108,62 @@
     </div>
 </div>
 
-
 <script>
 $(function(){
     $('.selectpicker').selectpicker();
 
+    // 移除原始的 level_number 输入字段（隐藏或禁用）
+    $('#level').attr('name', 'original_level_number'); // 重命名原始字段
+
+    // 创建隐藏字段用于提交组合后的级别编码
+    let $combinedLevelInput = $('<input type="hidden" name="level_number">');
+    $('#examForm').append($combinedLevelInput);
+
+    // 更新组合级别编码的函数
+    function updateCombinedLevelNumber() {
+        const institution = $('#institution').val();
+        const level = $('#level').val();
+        let combinedLevel = '';
+
+        if (institution && level) {
+            switch(institution) {
+                case 'CIE': // 中国电子学会
+                    combinedLevel = '1' + level;
+                    break;
+                case 'CCF': // 中国计算机学会
+                    combinedLevel = '2' + level;
+                    break;
+                case 'CEIC': // 全国青少年信息素养大赛
+                    combinedLevel = level; // 保持原样
+                    break;
+                default:
+                    combinedLevel = level;
+            }
+        }
+
+        $combinedLevelInput.val(combinedLevel);
+        console.log('组合后的级别编码:', combinedLevel);
+    }
+
+    // 监听机构和级别变化
+    $('#institution, #level').on('changed.bs.select', function() {
+        updateCombinedLevelNumber();
+    });
+
+    // 表单提交前确保更新
+    $('#examForm').on('submit', function(e) {
+        updateCombinedLevelNumber();
+        
+        // 验证
+        const combinedLevel = $combinedLevelInput.val();
+        if (!combinedLevel) {
+            e.preventDefault();
+            alert('请先选择机构和等级');
+            return false;
+        }
+        
+        console.log('最终提交的级别编码:', combinedLevel);
+    });
     /* ===== 生成题目块 ===== */
     function getQuestionBlock(idx){
         return `
@@ -276,27 +326,30 @@ $(function(){
         $(this).closest('.text-option-row').remove();
     });
 
-    // 添加整行图片选项
+    // 添加整行图片选项 (修复点：确保克隆后的事件和状态正确)
     $('#questions-area').on('click', '.add-img-option-btn', function(){
         const $imgOptions = $(this).closest('.img-options');
         const $lastRow = $imgOptions.find('.img-option-row').last();
-        const $newRow = $lastRow.clone();
+        const $newRow = $lastRow.clone(true); // 使用 true 深度克隆，包括事件
         $newRow.find('input[type="text"]').val('');
         $newRow.find('input[type="file"]').val('');
-        $newRow.find('.preview-box').empty();
+        $newRow.find('.preview-box').empty(); // 清空克隆行的预览
         $newRow.find('input[type="checkbox"]').prop('checked', false);
         $lastRow.after($newRow);
     });
 
-    // 图片选项：在当前行内添加更多图片输入框
-    $('#questions-area').on('click', '.add-img-option-image-btn', function(){
-        const $fileItem = $(this).closest('.file-item');
-        $fileItem.append(`
-            <div class="input-group mb-2" style="max-width:300px;">
-                <input type="file" accept="image/*" class="form-control img-option-image" name="img_option_image[]" multiple>
-                <button type="button" class="btn btn-sm btn-outline-secondary add-img-option-image-btn">+</button>
+    // 图片选项：在当前行内添加更多图片输入框 (修复点：精确绑定到当前行的文件项)
+    $('#questions-area').on('click', '.add-img-option-image-btn', function(e){
+        e.stopPropagation(); // 防止事件冒泡
+        const $currentFileItem = $(this).closest('.file-item');
+        $currentFileItem.after(`
+            <div class="file-item">
+                <div class="input-group" style="max-width:300px;">
+                    <input type="file" accept="image/*" class="form-control img-option-image" name="img_option_image[]" multiple>
+                    <button type="button" class="btn btn-sm btn-outline-secondary add-img-option-image-btn">+</button>
+                </div>
+                <div class="preview-box"></div>
             </div>
-            <div class="preview-box"></div>
         `);
     });
 
@@ -307,11 +360,11 @@ $(function(){
         $(this).closest('.img-option-row').remove();
     });
 
-    // 图片上传预览逻辑
+    // 图片上传预览逻辑 (修复点：确保预览添加到正确的预览框)
     $('#questions-area').on('change', '.img-option-image', function(){
         const files = this.files;
         const $previewBox = $(this).closest('.file-item').find('.preview-box');
-        $previewBox.empty();
+        $previewBox.empty(); // 清空当前预览框再添加新的
         
         Array.from(files).forEach(file => {
             if(!file.type.startsWith('image/')) return;
@@ -327,8 +380,9 @@ $(function(){
         });
     });
 
-    // 删除单个图片预览
-    $('#questions-area').on('click', '.remove-image-btn', function(){
+    // 删除单个图片预览 (修复点：精确删除)
+    $('#questions-area').on('click', '.remove-image-btn', function(e){
+        e.stopPropagation();
         $(this).closest('.image-preview-item').remove();
     });
 
@@ -336,13 +390,15 @@ $(function(){
     $('#examForm').on('submit', function(e){
         e.preventDefault();
         
-        // 这里可以添加表单验证逻辑
+        // 确保级别编码已更新
+        updateCombinedLevelNumber();
+        
         const formData = new FormData(this);
         
         // 实际使用时，这里应该是AJAX提交
         
         $.ajax({
-            url: 'http://127.0.0.1:5000/exam/add_question_with_options', // 替换为实际的后端接口
+            url: 'http://127.0.0.1:5000/exam/add_question_with_options',
             type: 'POST',
             data: formData,
             processData: false,

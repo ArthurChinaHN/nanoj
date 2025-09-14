@@ -1,8 +1,9 @@
 from flask import request
 from flask_restx import Resource, Namespace, fields, reqparse
 from werkzeug.datastructures import FileStorage
-from ...models.exam import ExamPaper, Institution, ExamLevel, Language, ExamQuestion, QuestionOption
+from ...models.exam import ExamPaper, Institution, ExamLevel, Language, ExamQuestion, QuestionImage, QuestionOption
 from ...extensions import db
+
 
 ns = Namespace('exam', description='考试相关操作')
 
@@ -22,7 +23,7 @@ parser.add_argument('difficulty', type=int, location='form')
 parser.add_argument('standard_answer', type=str, location='form')
 parser.add_argument('answer_analysis', type=str, location='form')
 parser.add_argument('knowledge_points', type=str, location='form')
-parser.add_argument('question_image[]', type=FileStorage, location='files', help='题干图片文件')
+parser.add_argument('question_image[]', action='append',type=FileStorage, location='files', help='题干图片文件')
 parser.add_argument('option_label[]', action='append', location='form', help='选项标签数组')
 parser.add_argument('option_text[]', action='append', location='form', help='选项文本数组')
 parser.add_argument('is_correct[]', action='append', location='form', help='选项正确性数组')
@@ -137,17 +138,25 @@ class ExamDetail(Resource):
 
 @ns.route('/add_question_with_options')
 class AddQuestionWithOptions(Resource):
-    @ns.expect(parser)  # 使用parser而不是模型
+    @ns.expect(parser)
     def post(self):
-        """
-        向指定试卷插入一道题及其所有选项（支持题干和选项图片base64存储）
-        注意：前端需要以multipart/form-data格式发送数据
-        """
-        args = parser.parse_args()
-
-        print(args)  # 调试输出，查看解析后的参数
+        """向指定试卷插入一道题及其所有选项"""
+        from app.utils.imgToBase64 import file_storage_to_base64, process_multiple_files
         
-        # 1. 查找试卷
+        args = parser.parse_args()
+       
+        # 检查每个表的查询结果
+        institution = Institution.query.filter_by(institution_code=args['institution_code']).first()
+        level = ExamLevel.query.filter_by(level_number=args['level_number']).first() 
+        language = Language.query.filter_by(language_code=args['language_code']).first()
+
+        print(f"机构查询结果: {institution}")
+        print(f"级别查询结果: {level}")
+        print(f"语言查询结果: {language}")
+
+        #----------------------------
+
+        # 1. 查找试卷（保持不变）
         paper = ExamPaper.query.\
             join(Institution).\
             join(ExamLevel).\
@@ -159,49 +168,82 @@ class AddQuestionWithOptions(Resource):
                 ExamPaper.exam_year == args.get('exam_year'),
                 ExamPaper.exam_month == args.get('exam_month')
             ).first()
+        
         if not paper:
             return {'msg': '试卷不存在'}, 404
 
-        # 2. 插入题目，支持题干图片base64
-        question = ExamQuestion(
-            paper_id=paper.paper_id,
-            question_number=args.get('question_number'),
-            question_type=args.get('question_type'),
-            content_text=args.get('content_text'),
-            content_html=args.get('content_html'),
-            score=args.get('score'),
-            difficulty=args.get('difficulty'),
-            standard_answer=args.get('standard_answer'),
-            answer_analysis=args.get('answer_analysis'),
-            knowledge_points=args.get('knowledge_points'),
-            image_base64=args.get('question_image[]')  # 题干图片base64
-        )
-        db.session.add(question)
-        db.session.flush()  # 获取question_id
-
-        # 3. 插入选项，支持选项图片base64
-        option_labels = args.get('option_label[]', []) or []
-        option_texts = args.get('option_text[]', []) or []
-        is_corrects = args.get('is_correct[]', []) or []  # 确保 is_corrects 是列表，不是 None
-        option_images = args.get('img_option_image[]', []) or []
-        
-        # 在循环中安全地访问数组元素
-        for i in range(len(option_labels)):
-            # 获取当前索引下的选项正确性标志，如果索引超出 is_corrects 数组范围，则默认为 False
-            current_is_correct = False
-            if i < len(is_corrects) and is_corrects[i] is not None:
-                # 将字符串转换为布尔值，支持 'on', 'true', '1' 等常见表示真值的形式
-                current_is_correct_str = str(is_corrects[i]).lower()
-                current_is_correct = current_is_correct_str in ['true', 'on', '1', 'yes']
-
-            option = QuestionOption(
-                question_id=question.question_id,
-                option_label=option_labels[i],
-                option_text=option_texts[i] if i < len(option_texts) else '',
-                is_correct=current_is_correct,  # 使用安全处理后的布尔值
-                image_base64=option_images[i] if i < len(option_images) else None
+        try:
+            # 2. 创建题目
+            question = ExamQuestion(
+                paper_id=paper.paper_id,
+                question_number=args.get('question_number'),
+                question_type=args.get('question_type'),
+                content_text=args.get('content_text'),
+                content_html=args.get('content_html'),
+                score=args.get('score'),
+                difficulty=args.get('difficulty'),
+                standard_answer=args.get('standard_answer'),
+                answer_analysis=args.get('answer_analysis'),
+                knowledge_points=args.get('knowledge_points')
             )
-            db.session.add(option)
+            db.session.add(question)
+            db.session.flush()
 
-        db.session.commit()
-        return {'msg': '题目和选项添加成功', 'question_id': question.question_id}, 201
+            # 3. 处理题干图片（明确指定顺序）
+            question_image_files = args.get('question_image[]', [])
+            # 确保获取到的是文件列表，即使只有一个文件
+            if not isinstance(question_image_files, list):
+                question_image_files = [question_image_files]
+
+            successful_image_count = 0
+            if question_image_files and any(question_image_files):
+                for index, image_file in enumerate(question_image_files, start=1): # 使用 start=1 使索引从1开始
+                    if image_file and isinstance(image_file, FileStorage) and image_file.filename != '':
+                        try:
+                            image_base64 = file_storage_to_base64(image_file)
+                            if image_base64:
+                                question_image = QuestionImage(
+                                    question_id=question.question_id,
+                                    image_base64=image_base64,
+                                    image_order=index  # 关键修改：直接使用从1开始的循环索引作为顺序号
+                                )
+                                db.session.add(question_image)
+                                successful_image_count += 1
+                        except Exception as e:
+                            print(f"Error processing image at index {index}: {str(e)}")
+
+            # 4. 处理选项（修复选项图片处理）
+            option_labels = args.get('option_label[]', []) or []
+            option_texts = args.get('option_text[]', []) or []
+            is_corrects = args.get('is_correct[]', []) or []
+            option_image_files = args.get('img_option_image[]', []) or []
+            
+            # 处理选项图片
+            option_images_base64 = process_multiple_files(option_image_files)
+            
+            for i in range(len(option_labels)):
+                # 处理选项正确性
+                current_is_correct = False
+                if i < len(is_corrects) and is_corrects[i] is not None:
+                    current_is_correct_str = str(is_corrects[i]).lower()
+                    current_is_correct = current_is_correct_str in ['true', 'on', '1', 'yes']
+
+                # 获取对应选项的图片
+                option_image_base64 = option_images_base64[i] if i < len(option_images_base64) else None
+
+                option = QuestionOption(
+                    question_id=question.question_id,
+                    option_label=option_labels[i],
+                    option_text=option_texts[i] if i < len(option_texts) else '',
+                    is_correct=current_is_correct,
+                    image_base64=option_image_base64,
+                    sort_order=i
+                )
+                db.session.add(option)
+
+            db.session.commit()
+            return {'msg': '题目和选项添加成功', 'question_id': question.question_id}, 201
+
+        except Exception as e:
+            db.session.rollback()
+            return {'msg': f'服务器错误: {str(e)}'}, 500

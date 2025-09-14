@@ -1,4 +1,5 @@
 from ..extensions import db
+from datetime import datetime
 
 class Institution(db.Model):
     __tablename__ = 'institutions'
@@ -7,8 +8,8 @@ class Institution(db.Model):
     institution_code = db.Column(db.String(20))
     description = db.Column(db.Text)
     logo_url = db.Column(db.String(255))
-    created_at = db.Column(db.DateTime)
-    updated_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
     levels = db.relationship('ExamLevel', back_populates='institution')
     papers = db.relationship('ExamPaper', back_populates='institution')
 
@@ -21,7 +22,7 @@ class ExamLevel(db.Model):
     description = db.Column(db.Text)
     min_age = db.Column(db.SmallInteger)
     max_age = db.Column(db.SmallInteger)
-    created_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
     institution = db.relationship('Institution', back_populates='levels')
     papers = db.relationship('ExamPaper', back_populates='level')
 
@@ -32,7 +33,7 @@ class Language(db.Model):
     language_name = db.Column(db.String(50), nullable=False)
     native_name = db.Column(db.String(50))
     is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
     papers = db.relationship('ExamPaper', back_populates='language')
 
 class ExamPaper(db.Model):
@@ -50,8 +51,8 @@ class ExamPaper(db.Model):
     time_limit = db.Column(db.Integer)
     is_active = db.Column(db.Boolean, default=True)
     version = db.Column(db.String(20))
-    created_at = db.Column(db.DateTime)
-    updated_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
     institution = db.relationship('Institution', back_populates='papers')
     level = db.relationship('ExamLevel', back_populates='papers')
     language = db.relationship('Language', back_populates='papers')
@@ -65,17 +66,27 @@ class ExamQuestion(db.Model):
     question_type = db.Column(db.Enum('single_choice','multiple_choice','true_false','programming','short_answer','essay'), nullable=False)
     content_text = db.Column(db.Text, nullable=False)
     content_html = db.Column(db.Text)
-    image_base64 = db.Column(db.Text().with_variant(db.Text(length=4294967295), 'mysql'))
     image_md5 = db.Column(db.String(32))
     score = db.Column(db.Numeric(5, 2), nullable=False)
     difficulty = db.Column(db.SmallInteger)
     standard_answer = db.Column(db.Text)
     answer_analysis = db.Column(db.Text)
     knowledge_points = db.Column(db.Text)
-    created_at = db.Column(db.DateTime)
-    updated_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
     paper = db.relationship('ExamPaper', back_populates='questions')
     options = db.relationship('QuestionOption', back_populates='question')
+    # 添加与 QuestionImage 的一对多关系
+    question_images = db.relationship('QuestionImage', back_populates='question', cascade='all, delete-orphan')
+
+class QuestionImage(db.Model):
+    __tablename__ = 'question_images'
+    id = db.Column(db.Integer, primary_key=True)
+    question_id = db.Column(db.Integer, db.ForeignKey('exam_questions.question_id'), nullable=False)
+    image_base64 = db.Column(db.Text, nullable=False)
+    image_order = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    question = db.relationship('ExamQuestion', back_populates='question_images')
 
 class QuestionOption(db.Model):
     __tablename__ = 'question_options'
@@ -83,8 +94,8 @@ class QuestionOption(db.Model):
     question_id = db.Column(db.Integer, db.ForeignKey('exam_questions.question_id'))
     option_label = db.Column(db.String(10), nullable=False)
     option_text = db.Column(db.Text, nullable=False)
-    option_html = db.Column(db.Text)
-    image_base64 = db.Column(db.Text)
+    image_order = db.Column(db.Integer)
+    image_base64 = db.Column(db.Text)  # 选项图片保持不变
     is_correct = db.Column(db.Boolean, default=False)
     sort_order = db.Column(db.Integer, default=0)
     question = db.relationship('ExamQuestion', back_populates='options')

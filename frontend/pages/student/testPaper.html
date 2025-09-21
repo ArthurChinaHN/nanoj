@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIE 2021年3月 Level 1 考试真题</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 20px;
+        }
+        .institution-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        .paper-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+        .paper-info {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .info-item {
+            margin: 5px 15px;
+        }
+        .section {
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            border-left: 4px solid #3498db;
+            padding-left: 10px;
+            margin: 20px 0 15px 0;
+            color: #2c3e50;
+        }
+        .question {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #ddd;
+        }
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .question-number {
+            font-weight: bold;
+        }
+        .question-score {
+            color: #e74c3c;
+        }
+        .question-content {
+            margin-bottom: 15px;
+        }
+        .options {
+            margin-left: 20px;
+        }
+        .option {
+            margin-bottom: 8px;
+        }
+        .option-label {
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        .programming-question {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        .code-area {
+            width: 100%;
+            min-height: 150px;
+            margin-top: 10px;
+            font-family: monospace;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #f4f4f4;
+        }
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+            .question {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="institution-name">剑桥国际考评部 (CIE)</div>
+        <div class="paper-title">2021年3月 Level 1 考试真题</div>
+        <div class="paper-info">
+            <div class="info-item"><strong>语言:</strong> 简体中文</div>
+            <div class="info-item"><strong>总分:</strong> 100分</div>
+            <div class="info-item"><strong>题量:</strong> 37题</div>
+            <div class="info-item"><strong>时间限制:</strong> 120分钟</div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <p><strong>考试说明:</strong></p>
+        <ul>
+            <li>请将所有答案填写在答题卡上</li>
+            <li>选择题部分请使用2B铅笔填涂</li>
+            <li>编程题请按照题目要求编写代码</li>
+            <li>考试期间不得使用任何参考资料</li>
+        </ul>
+    </div>
+
+    <!-- 选择题部分 -->
+    <div class="section">
+        <div class="section-title">第一部分：选择题（共25题，每题2分，共50分）</div>
+        
+        <!-- 选择题示例1 -->
+        <div class="question">
+            <div class="question-header">
+                <span class="question-number">第1题</span>
+                <span class="question-score">（2分）</span>
+            </div>
+            <div class="question-content">
+                下列哪个选项正确地描述了Python中的列表推导式？
+            </div>
+            <div class="options">
+                <div class="option"><span class="option-label">A.</span> 一种创建新列表的简洁方法</div>
+                <div class="option"><span class="option-label">B.</span> 用于删除列表元素的方法</div>
+                <div class="option"><span class="option-label">C.</span> 用于对列表进行排序的函数</div>
+                <div class="option"><span class="option-label">D.</span> 一种遍历列表的复杂方式</div>
+            </div>
+        </div>
+        
+        <!-- 选择题示例2 -->
+        <div class="question">
+            <div class="question-header">
+                <span class="question-number">第2题</span>
+                <span class="question-score">（2分）</span>
+            </div>
+            <div class="question-content">
+                在关系型数据库中，主键的主要作用是：
+            </div>
+            <div class="options">
+                <div class="option"><span class="option-label">A.</span> 提高查询速度</div>
+                <div class="option"><span class="option-label">B.</span> 唯一标识表中的每条记录</div>
+                <div class="option"><span class="option-label">C.</span> 建立表之间的关联</div>
+                <div class="option"><span class="option-label">D.</span> 自动创建索引</div>
+            </div>
+        </div>
+        
+        <!-- 此处应包含另外23道选择题 -->
+        <div class="question">
+            <div class="question-header">
+                <span class="question-number">第25题</span>
+                <span class="question-score">（2分）</span>
+            </div>
+            <div class="question-content">
+                以下哪个HTTP状态码表示"未找到请求的资源"？
+            </div>
+            <div class="options">
+                <div class="option"><span class="option-label">A.</span> 200</div>
+                <div class="option"><span class="option-label">B.</span> 301</div>
+                <div class="option"><span class="option-label">C.</span> 404</div>
+                <div class="option"><span class="option-label">D.</span> 500</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 判断题部分 -->
+    <div class="section">
+        <div class="section-title">第二部分：判断题（共10题，每题1分，共10分）</div>
+        
+        <!-- 判断题示例1 -->
+        <div class="question">
+            <div class="question-header">
+                <span class="question-number">第26题</span>
+                <span class="question-score">（1分）</span>
+            </div>
+            <div class="question-content">
+                HTML是一种编程语言。
+            </div>
+        </div>
+        
+        <!-- 判断题示例2 -->
+        <div class="question">
+            <div class="question-header">
+                <span class="question-number">第27题</span>
+                <span class="question-score">（1分）</span>
+            </div>
+            <div class="question-content">
+                在Python中，元组(tuple)是可变的，列表(list)是不可变的。
+            </div>
+        </div>
+        
+        <!-- 此处应包含另外8道判断题 -->
+        <div class="question">
+            <div class="question-header">
+                <span class="question-number">第35题</span>
+                <span class="question-score">（1分）</span>
+            </div>
+            <div class="question-content">
+                SQL中的GROUP BY子句用于对结果集进行分组。
+            </div>
+        </div>
+    </div>
+
+    <!-- 编程题部分 -->
+    <div class="section">
+        <div class="section-title">第三部分：编程题（共2题，每题20分，共40分）</div>
+        
+        <!-- 编程题1 -->
+        <div class="question programming-question">
+            <div class="question-header">
+                <span class="question-number">第36题</span>
+                <span class="question-score">（20分）</span>
+            </div>
+            <div class="question-content">
+                <p>编写一个Python函数，接受一个整数列表作为参数，返回该列表中所有偶数的平方和。</p>
+                <p>要求：</p>
+                <ol>
+                    <li>使用列表推导式完成</li>
+                    <li>处理空列表的情况</li>
+                    <li>编写适当的函数注释</li>
+                </ol>
+                <textarea class="code-area" placeholder="在此处编写您的代码..."></textarea>
+            </div>
+        </div>
+        
+        <!-- 编程题2 -->
+        <div class="question programming-question">
+            <div class="question-header">
+                <span class="question-number">第37题</span>
+                <span class="question-score">（20分）</span>
+            </div>
+            <div class="question-content">
+                <p>编写一个SQL查询，从"students"表和"scores"表中检索满足以下条件的数据：</p>
+                <ul>
+                    <li>查询每个学生的姓名、科目和分数</li>
+                    <li>只显示分数高于该科目平均分的学生</li>
+                    <li>按科目和分数降序排列</li>
+                </ul>
+                <p>表结构参考：</p>
+                <ul>
+                    <li>students (id, name, class_id)</li>
+                    <li>scores (id, student_id, subject, score)</li>
+                </ul>
+                <textarea class="code-area" placeholder="在此处编写您的SQL查询..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 这里可以添加页面交互逻辑，如计时器、答案保存等
+            
+            // 示例：添加考试计时器
+            const examDuration = 120 * 60; // 120分钟，以秒为单位
+            let timeLeft = examDuration;
+            
+            const timerDisplay = document.createElement('div');
+            timerDisplay.style.position = 'fixed';
+            timerDisplay.style.top = '10px';
+            timerDisplay.style.right = '10px';
+            timerDisplay.style.padding = '10px';
+            timerDisplay.style.backgroundColor = '#f0f0f0';
+            timerDisplay.style.border = '1px solid #ccc';
+            timerDisplay.style.borderRadius = '5px';
+            timerDisplay.style.zIndex = '1000';
+            document.body.appendChild(timerDisplay);
+            
+            function updateTimer() {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.textContent = `剩余时间: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerDisplay.textContent = "时间到！";
+                    timerDisplay.style.backgroundColor = '#ffcccc';
+                }
+                
+                timeLeft--;
+            }
+            
+            updateTimer();
+            const timerInterval = setInterval(updateTimer, 1000);
+        });
+    </script>
+</body>
+</html>

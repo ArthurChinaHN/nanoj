@@ -10,9 +10,14 @@ from datetime import datetime
 
 ns = Namespace('exam', description='考试相关操作')
 
-# 自定义解析带有索引的表单数据
+# 选项索引到标签的映射
+OPTION_INDEX_MAP = {0: 'A', 1: 'B', 2: 'C', 3: 'D'}
+VALID_OPTIONS = {'A', 'B', 'C', 'D'}
+VALID_INDICES = {0, 1, 2, 3}
+
+# 自定义解析带有索引的表单数据 - 完整支持A/B/C/D选项
 def parse_indexed_form_data():
-    """解析带有索引的表单数据，包含详细日志打印"""
+    """解析带有索引的表单数据，支持A/B/C/D四个选项的完整处理"""
     try:
         print(f"\n[{datetime.now()}] 开始解析表单数据")
         print("=== 收到的文件列表 ===")
@@ -30,83 +35,75 @@ def parse_indexed_form_data():
             'language_code': request.form.get('language_code'),
             'exam_year': int(request.form.get('exam_year')) if request.form.get('exam_year') else None,
             'exam_month': int(request.form.get('exam_month')) if request.form.get('exam_month') else None,
-            'combined_level_number': request.form.get('exam[level_number]'),
             'questions': {}
         }
         print(f"\n[{datetime.now()}] 基础参数解析结果: {data}")
 
         # 提取所有题目索引
         question_indices = set()
-        pattern = re.compile(r'questions\[(\d+)\]\[.*\]')
+        question_pattern = re.compile(r'questions\[(\d+)\]\[.*\]')
         for key in request.form.keys():
-            match = pattern.match(key)
+            match = question_pattern.match(key)
             if match:
                 idx = int(match.group(1))
                 question_indices.add(idx)
                 print(f"发现题目索引: {idx}")
         
-        # 解析带索引的题目
-        for idx in question_indices:
+        # 解析带索引的题目 - 完整支持A/B/C/D选项
+        for question_idx in question_indices:
+            # 提取当前题目的有效选项索引（0-3）
+            option_indices = set()
+            option_pattern = re.compile(rf'questions\[{question_idx}\]\[options\]\[(\d+)\]\[.*\]')
+            for key in request.form.keys():
+                opt_match = option_pattern.match(key)
+                if opt_match:
+                    opt_idx = int(opt_match.group(1))
+                    if opt_idx in VALID_INDICES:
+                        option_indices.add(opt_idx)
+                        print(f"发现有效选项索引: 题目{question_idx} 选项{opt_idx}({OPTION_INDEX_MAP[opt_idx]})")
+            
+            # 收集选项数据（A/B/C/D选项）
+            options = {}
+            for opt_idx in sorted(option_indices):
+                label = OPTION_INDEX_MAP[opt_idx]
+                
+                options[opt_idx] = {
+                    'label': label,
+                    'text': request.form.get(f'questions[{question_idx}][options][{opt_idx}][text]'),
+                    'is_correct': request.form.get(f'questions[{question_idx}][options][{opt_idx}][is_correct]'),
+                    'image_extras': []
+                }
+                print(f"解析选项 {label}: {options[opt_idx]}")
+
+            # 构建题目数据
             question_data = {
-                'question_number': int(request.form.get('question_number')) if request.form.get('question_number') else None,
-                'question_type': request.form.get('question_type'),
-                'content_text': request.form.get('content_text'),
-                'content_html': request.form.get('content_html'),
-                'score': float(request.form.get('score')) if request.form.get('score') else None,
-                'difficulty': int(request.form.get('difficulty')) if request.form.get('difficulty') else None,
-                'standard_answer': request.form.get('standard_answer'),
-                'answer_analysis': request.form.get('answer_analysis'),
-                'knowledge_points': request.form.get('knowledge_points'),
-                'options': {
-                    'labels': request.form.getlist(f'questions[{idx}][option_label][]'),
-                    'texts': request.form.getlist(f'questions[{idx}][option_text][]'),
-                    'is_correct': request.form.getlist(f'questions[{idx}][is_correct][]'),
-                    'text_extras': request.form.getlist(f'questions[{idx}][option_text_extra][]')
-                },
+                'question_number': int(request.form.get(f'questions[{question_idx}][question_number]')) 
+                                  if request.form.get(f'questions[{question_idx}][question_number]') else None,
+                'question_type': request.form.get(f'questions[{question_idx}][question_type]'),
+                'content_text': request.form.get(f'questions[{question_idx}][content_text]'),
+                'content_html': request.form.get(f'questions[{question_idx}][content_html]'),
+                'score': float(request.form.get(f'questions[{question_idx}][score]')) 
+                         if request.form.get(f'questions[{question_idx}][score]') else None,
+                'difficulty': int(request.form.get(f'questions[{question_idx}][difficulty]')) 
+                              if request.form.get(f'questions[{question_idx}][difficulty]') else None,
+                'standard_answer': request.form.get(f'questions[{question_idx}][standard_answer]'),
+                'answer_analysis': request.form.get(f'questions[{question_idx}][answer_analysis]'),
+                'knowledge_points': request.form.get(f'questions[{question_idx}][knowledge_points]'),
+                'options': options,
                 'images': {
                     'question_images': [],
-                    'option_images': [],
-                    'option_image_extras': []
+                    'option_images': {}  # 结构: {选项索引: [图片文件列表]}
                 }
             }
-            data['questions'][idx] = question_data
-            print(f"\n[{datetime.now()}] 解析题目 {idx} 数据: {question_data}")
+            data['questions'][question_idx] = question_data
+            print(f"\n解析题目 {question_idx} 完成，包含 {len(options)} 个选项")
 
-        # 兼容处理顶级题目
-        if not data['questions']:
-            has_top_level_question = any(key.startswith('question_') for key in request.form.keys())
-            if has_top_level_question:
-                question_data = {
-                    'question_number': int(request.form.get('question_number')) if request.form.get('question_number') else None,
-                    'question_type': request.form.get('question_type'),
-                    'content_text': request.form.get('content_text'),
-                    'content_html': request.form.get('content_html'),
-                    'score': float(request.form.get('score')) if request.form.get('score') else None,
-                    'difficulty': int(request.form.get('difficulty')) if request.form.get('difficulty') else None,
-                    'standard_answer': request.form.get('standard_answer'),
-                    'answer_analysis': request.form.get('answer_analysis'),
-                    'knowledge_points': request.form.get('knowledge_points'),
-                    'options': {
-                        'labels': request.form.getlist('option_label[]'),
-                        'texts': request.form.getlist('option_text[]'),
-                        'is_correct': request.form.getlist('is_correct[]'),
-                        'text_extras': request.form.getlist('option_text_extra[]')
-                    },
-                    'images': {
-                        'question_images': [],
-                        'option_images': [],
-                        'option_image_extras': []
-                    }
-                }
-                data['questions'][0] = question_data
-                print(f"\n[{datetime.now()}] 解析顶级题目数据: {question_data}")
-
-        # 解析图片文件
+        # 解析图片文件 - 处理所有选项图片
         for file in request.files.values():
             if not file or file.filename.strip() == '':
                 continue
             file_name = file.name
-            print(f"\n[{datetime.now()}] 处理图片: 字段名={file_name}, 文件名={file.filename}")
+            print(f"\n处理图片: {file_name}")
 
             # 匹配题干图片
             q_img_match = re.match(r'questions\[(\d+)\]\[question_image\]\[\]', file_name)
@@ -114,40 +111,48 @@ def parse_indexed_form_data():
                 idx = int(q_img_match.group(1))
                 if idx in data['questions']:
                     data['questions'][idx]['images']['question_images'].append(file)
-                    print(f"✅ 捕获题干图片: 题目{idx}")
+                    print(f"✅ 题干图片: 题目{idx}")
                 continue
 
-            # 匹配旧选项图片
-            old_opt_match = re.match(r'questions\[(\d+)\]\[img_option_image\]\[\]', file_name)
-            if old_opt_match:
-                idx = int(old_opt_match.group(1))
-                if idx in data['questions']:
-                    data['questions'][idx]['images']['option_images'].append(file)
-                    print(f"✅ 捕获旧选项图片: 题目{idx}")
+            # 匹配选项图片（支持所有选项）
+            opt_img_match = re.match(r'questions\[(\d+)\]\[options\]\[(\d+)\]\[image\]', file_name)
+            if opt_img_match:
+                q_idx = int(opt_img_match.group(1))
+                o_idx = int(opt_img_match.group(2))
+                
+                if o_idx in VALID_INDICES and q_idx in data['questions'] and o_idx in data['questions'][q_idx]['options']:
+                    label = OPTION_INDEX_MAP[o_idx]
+                    if o_idx not in data['questions'][q_idx]['images']['option_images']:
+                        data['questions'][q_idx]['images']['option_images'][o_idx] = []
+                    data['questions'][q_idx]['images']['option_images'][o_idx].append(file)
+                    print(f"✅ 选项图片: 题目{q_idx} 选项{label}")
+                else:
+                    print(f"❌ 忽略无效选项图片: 题目{q_idx} 选项索引{o_idx}")
                 continue
 
-            # 匹配新选项图片（option_image_extra）
-            new_opt_match = re.match(r'questions\[(\d+)\]\[option_image_extra\]\[\]', file_name)
-            if new_opt_match:
-                idx = int(new_opt_match.group(1))
-                if idx in data['questions']:
-                    data['questions'][idx]['images']['option_image_extras'].append(file)
-                    print(f"✅ 捕获新选项图片(option_image_extra): 题目{idx}")
-                continue
-
-            # 顶级图片字段
-            if file_name == 'option_image_extra[]' and 0 in data['questions']:
-                data['questions'][0]['images']['option_image_extras'].append(file)
-                print(f"✅ 捕获顶级新选项图片")
+            # 匹配选项附加图片
+            opt_extra_img_match = re.match(r'questions\[(\d+)\]\[options\]\[(\d+)\]\[image_extra\]\[\]', file_name)
+            if opt_extra_img_match:
+                q_idx = int(opt_extra_img_match.group(1))
+                o_idx = int(opt_extra_img_match.group(2))
+                
+                if o_idx in VALID_INDICES and q_idx in data['questions'] and o_idx in data['questions'][q_idx]['options']:
+                    label = OPTION_INDEX_MAP[o_idx]
+                    if o_idx not in data['questions'][q_idx]['images']['option_images']:
+                        data['questions'][q_idx]['images']['option_images'][o_idx] = []
+                    data['questions'][q_idx]['images']['option_images'][o_idx].append(file)
+                    print(f"✅ 选项附加图片: 题目{q_idx} 选项{label}")
+                else:
+                    print(f"❌ 忽略无效选项附加图片: 题目{q_idx} 选项索引{o_idx}")
                 continue
 
             print(f"❌ 未匹配的图片字段: {file_name}")
 
-        print(f"\n[{datetime.now()}] 数据解析完成: {data}")
+        print(f"\n数据解析完成: {data}")
         return data
     except Exception as e:
         error_msg = f"解析数据错误: {str(e)}\n{traceback.format_exc()}"
-        print(f"\n[{datetime.now()}] {error_msg}")
+        print(f"\n{error_msg}")
         raise
 
 # 模型定义
@@ -163,7 +168,7 @@ exam_base_model = ns.model('ExamPaper', {
 })
 
 question_option_model = ns.model('QuestionOption', {
-    'option_label': fields.String(required=True, description='选项标签'),
+    'option_label': fields.String(required=True, description='选项标签（A/B/C/D）'),
     'option_text': fields.String(required=True, description='选项内容'),
     'is_correct': fields.Boolean(required=True, description='是否为正确答案'),
     'image_base64': fields.String(description='选项图片Base64编码')
@@ -181,11 +186,11 @@ add_question_with_options_model = ns.model('AddQuestionWithOptions', {
     'content_html': fields.String,
     'score': fields.Float(required=True),
     'difficulty': fields.Integer,
-    'standard_answer': fields.String,
+    'standard_answer': fields.String(description='标准答案（A/B/C/D或组合）'),
     'answer_analysis': fields.String,
     'knowledge_points': fields.String,
     'question_image_base64': fields.String(description='题干图片Base64编码'),
-    'options': fields.List(fields.Nested(question_option_model), required=True)
+    'options': fields.List(fields.Nested(question_option_model), required=True, min_items=2, max_items=4)
 })
 
 @ns.route('/baseinfo/<int:exam_id>')
@@ -194,16 +199,15 @@ class ExamBaseInfo(Resource):
     def get(self, exam_id):
         """查询考试基础信息"""
         try:
-            print(f"\n[{datetime.now()}] 查询考试基础信息: exam_id={exam_id}")
+            print(f"\n查询考试基础信息: exam_id={exam_id}")
             exam = ExamPaper.query.get(exam_id)
             if not exam:
-                print(f"[{datetime.now()}] 考试不存在: exam_id={exam_id}")
+                print(f"考试不存在: exam_id={exam_id}")
                 ns.abort(404, '考试不存在')
-            print(f"[{datetime.now()}] 考试信息查询成功: {exam}")
             return exam
         except Exception as e:
             error_msg = f"查询考试信息错误: {str(e)}\n{traceback.format_exc()}"
-            print(f"[{datetime.now()}] {error_msg}")
+            print(error_msg)
             ns.abort(500, error_msg)
 
 @ns.route('/detail')
@@ -217,7 +221,7 @@ class ExamDetail(Resource):
                 'exam_year': request.args.get('exam_year', type=int),
                 'exam_month': request.args.get('exam_month', type=int)
             }
-            print(f"\n[{datetime.now()}] 查询试卷详情: {params}")
+            print(f"\n查询试卷详情: {params}")
 
             paper = ExamPaper.query.\
                 join(Institution).\
@@ -232,22 +236,24 @@ class ExamDetail(Resource):
                 ).first()
             
             if not paper:
-                print(f"[{datetime.now()}] 试卷不存在: {params}")
+                print(f"试卷不存在: {params}")
                 ns.abort(404, '试卷不存在')
 
-            print(f"[{datetime.now()}] 找到试卷: paper_id={paper.paper_id}, 开始组装详情数据")
+            print(f"找到试卷: paper_id={paper.paper_id}")
             questions = []
             for q in paper.questions:
-                options = [
+                # 按A/B/C/D顺序排序选项
+                options = sorted([
                     {
                         "option_id": o.option_id,
                         "option_label": o.option_label,
                         "option_text": o.option_text,
                         "is_correct": o.is_correct,
-                        "image_base64": "存在" if o.image_base64 else "不存在"  # 日志中不打印完整Base64
+                        "image_base64": "存在" if o.image_base64 else "不存在"
                     }
-                    for o in q.options
-                ]
+                    for o in q.options if o.option_label in VALID_OPTIONS
+                ], key=lambda x: list(VALID_OPTIONS).index(x['option_label']))
+                
                 questions.append({
                     "question_id": q.question_id,
                     "question_number": q.question_number,
@@ -261,7 +267,7 @@ class ExamDetail(Resource):
                     "options": options
                 })
 
-            result = {
+            return {
                 "paper_id": paper.paper_id,
                 "title": paper.title,
                 "exam_year": paper.exam_year,
@@ -271,21 +277,19 @@ class ExamDetail(Resource):
                 "language_name": paper.language.language_name,
                 "questions": questions
             }
-            print(f"[{datetime.now()}] 试卷详情组装完成，共 {len(questions)} 道题")
-            return result
         except Exception as e:
             error_msg = f"查询试卷详情错误: {str(e)}\n{traceback.format_exc()}"
-            print(f"[{datetime.now()}] {error_msg}")
+            print(error_msg)
             ns.abort(500, error_msg)
 
 @ns.route('/add_question_with_options')
 class AddQuestionWithOptions(Resource):
     def post(self):
-        """向指定试卷插入题目及其选项（含详细日志）"""
-        from app.utils.imgToBase64 import file_storage_to_base64, process_multiple_files
+        """向指定试卷插入题目及其选项（完整支持A/B/C/D选项）"""
+        from app.utils.imgToBase64 import file_storage_to_base64
         
         try:
-            print(f"\n[{datetime.now()}] 开始处理添加题目请求")
+            print(f"\n开始处理添加题目请求")
             data = parse_indexed_form_data()
             
             # 基础参数校验
@@ -293,36 +297,21 @@ class AddQuestionWithOptions(Resource):
             for field in required_fields:
                 if not data.get(field):
                     error_msg = f"{field} 不能为空"
-                    print(f"[{datetime.now()}] 校验失败: {error_msg}")
                     return {'msg': error_msg}, 400
             if not data.get('questions'):
-                error_msg = '至少需要一个题目'
-                print(f"[{datetime.now()}] 校验失败: {error_msg}")
-                return {'msg': error_msg}, 400
+                return {'msg': '至少需要一个题目'}, 400
 
             # 数据库查询
-            print(f"\n[{datetime.now()}] 开始查询关联数据: {data}")
             institution = Institution.query.filter_by(institution_code=data['institution_code']).first()
             level = ExamLevel.query.filter_by(level_number=data['level_number']).first() 
             language = Language.query.filter_by(language_code=data['language_code']).first()
             
-            print(f"[{datetime.now()}] 关联数据查询结果: "
-                  f"institution={'存在' if institution else '不存在'}, "
-                  f"level={'存在' if level else '不存在'}, "
-                  f"language={'存在' if language else '不存在'}")
-
             if not institution:
-                error_msg = f'机构 {data["institution_code"]} 不存在'
-                print(f"[{datetime.now()}] 错误: {error_msg}")
-                return {'msg': error_msg}, 404
+                return {'msg': f'机构 {data["institution_code"]} 不存在'}, 404
             if not level:
-                error_msg = f'级别 {data["level_number"]} 不存在'
-                print(f"[{datetime.now()}] 错误: {error_msg}")
-                return {'msg': error_msg}, 404
+                return {'msg': f'级别 {data["level_number"]} 不存在'}, 404
             if not language:
-                error_msg = f'语言 {data["language_code"]} 不存在'
-                print(f"[{datetime.now()}] 错误: {error_msg}")
-                return {'msg': error_msg}, 404
+                return {'msg': f'语言 {data["language_code"]} 不存在'}, 404
 
             paper = ExamPaper.query.\
                 join(Institution).join(ExamLevel).join(Language).\
@@ -335,16 +324,21 @@ class AddQuestionWithOptions(Resource):
                 ).first()
             
             if not paper:
-                error_msg = '试卷不存在'
-                print(f"[{datetime.now()}] 错误: {error_msg}")
-                return {'msg': error_msg}, 404
-            print(f"[{datetime.now()}] 找到试卷: paper_id={paper.paper_id}")
+                return {'msg': '试卷不存在'}, 404
+            print(f"找到试卷: paper_id={paper.paper_id}")
 
             try:
                 added_question_ids = []
-                for question_idx, question_data in data['questions'].items():
-                    print(f"\n[{datetime.now()}] 开始处理题目 {question_idx}")
-                    # 创建题目
+                # 按题目索引升序处理
+                for question_idx in sorted(data['questions'].keys()):
+                    question_data = data['questions'][question_idx]
+                    print(f"\n处理题目 {question_idx}")
+                    
+                    # 验证选项数量（2-4个）
+                    if not (2 <= len(question_data['options']) <= 4):
+                        return {'msg': f"题目{question_idx}必须包含2-4个选项（A/B/C/D）"}, 400
+                    
+                    # 创建题目记录
                     question = ExamQuestion(
                         paper_id=paper.paper_id,
                         question_number=question_data['question_number'],
@@ -358,79 +352,80 @@ class AddQuestionWithOptions(Resource):
                         knowledge_points=question_data['knowledge_points']
                     )
                     db.session.add(question)
-                    db.session.flush()
+                    db.session.flush()  # 获取question_id
                     added_question_ids.append(question.question_id)
-                    print(f"[{datetime.now()}] 创建题目成功: question_id={question.question_id}")
+                    print(f"创建题目成功: question_id={question.question_id}")
 
                     # 处理题干图片
-                    question_images = question_data['images']['question_images']
-                    print(f"[{datetime.now()}] 开始处理题干图片，共 {len(question_images)} 张")
-                    for img_idx, img_file in enumerate(question_images, 1):
+                    for img_idx, img_file in enumerate(question_data['images']['question_images'], 1):
                         if img_file and img_file.filename != '':
                             try:
-                                print(f"[{datetime.now()}] 处理题干图片 {img_idx}: {img_file.filename}")
                                 image_base64 = file_storage_to_base64(img_file)
                                 if image_base64:
-                                    print(f"[{datetime.now()}] 图片转换成功，长度: {len(image_base64)}")
                                     question_image = QuestionImage(
                                         question_id=question.question_id,
                                         image_base64=image_base64,
                                         image_order=img_idx
                                     )
                                     db.session.add(question_image)
-                                    print(f"[{datetime.now()}] 题干图片 {img_idx} 已添加到会话")
-                                else:
-                                    print(f"[{datetime.now()}] 图片转换失败: {img_file.filename}")
                             except Exception as e:
-                                print(f"[{datetime.now()}] 处理题干图片 {img_idx} 错误: {str(e)}\n{traceback.format_exc()}")
+                                print(f"处理题干图片错误: {str(e)}")
 
-                    # 处理选项
+                    # 处理所有选项（A/B/C/D）
                     options = question_data['options']
-                    option_labels = options['labels']
-                    option_texts = options['texts']
-                    is_corrects = options['is_correct']
-                    print(f"[{datetime.now()}] 开始处理选项，共 {len(option_labels)} 个选项")
+                    for opt_idx in sorted(options.keys()):
+                        if opt_idx not in VALID_INDICES:
+                            continue
+                            
+                        opt_data = options[opt_idx]
+                        label = OPTION_INDEX_MAP[opt_idx]
+                        print(f"处理选项 {label}")
 
-                    # 处理选项图片
-                    option_image_files = question_data['images']['option_image_extras'] or question_data['images']['option_images']
-                    print(f"[{datetime.now()}] 待处理的选项图片数量: {len(option_image_files)}")
-                    option_imgs_base64 = process_multiple_files(option_image_files)
-                    for i, b64 in enumerate(option_imgs_base64):
-                        if b64:
-                            print(f"[{datetime.now()}] 选项图片 {i} 转换成功，长度: {len(b64)}")
-                        else:
-                            print(f"[{datetime.now()}] 选项图片 {i} 转换失败")
-
-                    # 创建选项记录
-                    for opt_idx in range(len(option_labels)):
-                        print(f"[{datetime.now()}] 处理选项 {opt_idx}: {option_labels[opt_idx]}")
                         # 处理选项正确性
                         current_is_correct = False
-                        if opt_idx < len(is_corrects) and is_corrects[opt_idx] is not None:
-                            current_is_correct = str(is_corrects[opt_idx]).lower() in ['true', 'on', '1', 'yes']
-                        print(f"[{datetime.now()}] 选项 {option_labels[opt_idx]} 正确性: {current_is_correct}")
+                        if opt_data['is_correct'] is not None:
+                            current_is_correct = str(opt_data['is_correct']).lower() in ['true', 'on', '1', 'yes']
 
-                        # 匹配选项图片
-                        opt_img_base64 = option_imgs_base64[opt_idx] if opt_idx < len(option_imgs_base64) else None
-                        img_status = "有图片" if (opt_img_base64 and len(opt_img_base64) > 0) else "无图片"
-                        print(f"[{datetime.now()}] 选项 {option_labels[opt_idx]}: {img_status}")
+                        # 处理选项图片
+                        opt_img_base64 = None
+                        if opt_idx in question_data['images']['option_images']:
+                            opt_images = question_data['images']['option_images'][opt_idx]
+                            if opt_images and len(opt_images) > 0:
+                                try:
+                                    opt_img_base64 = file_storage_to_base64(opt_images[0])
+                                except Exception as e:
+                                    print(f"处理选项{label}图片错误: {str(e)}")
 
-                        # 创建选项
+                        # 创建选项记录
                         option = QuestionOption(
                             question_id=question.question_id,
-                            option_label=option_labels[opt_idx],
-                            option_text=option_texts[opt_idx] if opt_idx < len(option_texts) else '',
+                            option_label=label,
+                            option_text=opt_data['text'] or '',
                             is_correct=current_is_correct,
                             image_base64=opt_img_base64,
-                            sort_order=opt_idx
+                            sort_order=opt_idx  # 按A(0)→B(1)→C(2)→D(3)排序
                         )
                         db.session.add(option)
-                        print(f"[{datetime.now()}] 选项 {option_labels[opt_idx]} 已添加到会话")
+                        db.session.flush()
+
+                        # 处理选项附加图片
+                        if opt_idx in question_data['images']['option_images'] and len(question_data['images']['option_images'][opt_idx]) > 1:
+                            for extra_img_idx, img_file in enumerate(question_data['images']['option_images'][opt_idx][1:], 2):
+                                try:
+                                    image_base64 = file_storage_to_base64(img_file)
+                                    if image_base64:
+                                        question_image = QuestionImage(
+                                            question_id=question.question_id,
+                                            option_id=option.option_id,
+                                            image_base64=image_base64,
+                                            image_order=extra_img_idx
+                                        )
+                                        db.session.add(question_image)
+                                except Exception as e:
+                                    print(f"处理选项{label}附加图片错误: {str(e)}")
 
                 # 提交事务
-                print(f"\n[{datetime.now()}] 准备提交事务，新增题目ID: {added_question_ids}")
                 db.session.commit()
-                print(f"[{datetime.now()}] 事务提交成功")
                 return {
                     'msg': '题目和选项（含图片）添加成功',
                     'question_ids': added_question_ids
@@ -438,11 +433,10 @@ class AddQuestionWithOptions(Resource):
 
             except Exception as e:
                 db.session.rollback()
-                error_msg = f"数据库操作错误: {str(e)}\n{traceback.format_exc()}"
-                print(f"[{datetime.now()}] {error_msg}")
+                print(f"数据库操作错误: {str(e)}\n{traceback.format_exc()}")
                 return {'msg': f'服务器错误: {str(e)}'}, 500
 
         except Exception as e:
-            error_msg = f"处理添加题目请求错误: {str(e)}\n{traceback.format_exc()}"
-            print(f"[{datetime.now()}] {error_msg}")
+            print(f"处理请求错误: {str(e)}\n{traceback.format_exc()}")
             return {'msg': f'数据处理错误: {str(e)}'}, 400
+    

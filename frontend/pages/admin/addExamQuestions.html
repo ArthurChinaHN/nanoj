@@ -118,7 +118,7 @@
         <div class="card-header bg-primary text-white"><h4 class="mb-0">试卷试题批量添加</h4></div>
         <div class="card-body">
             <form id="examForm">
-                <!-- 试卷类型相关信息 - 全部纳入FormData提交 -->
+                <!-- 试卷类型相关信息 -->
                 <div class="row mb-3">
                     <div class="col-md-3">
                         <label class="form-label">机构</label>
@@ -138,7 +138,6 @@
                             <option value="3">三级</option>
                             <option value="4">四级</option>
                         </select>
-                        <!-- 组合后的级别编码隐藏字段 -->
                         <input type="hidden" name="exam[level_number]" id="combined-level-number">
                     </div>
                     <div class="col-md-2">
@@ -203,21 +202,22 @@ let globalCounter = 1;
  * 生成图片选项行HTML
  * @param {string} label - 选项标签（默认"图A"）
  * @param {number} questionIndex - 题目索引
+ * @param {number} optionIndex - 选项索引
  * @returns {string} 图片选项行HTML
  */
-function createImageOptionRow(label = "图A", questionIndex) {
+function createImageOptionRow(label = "图A", questionIndex, optionIndex) {
     const rowId = `img-option-row-${globalCounter++}`;
     
     return `
-    <div class="img-option-row row align-items-center mb-2" id="${rowId}">
+    <div class="img-option-row row align-items-center mb-2" id="${rowId}" data-option-index="${optionIndex}">
         <div class="col-2">
-            <input type="text" class="form-control" name="questions[${questionIndex}][option_label][]" value="${label}" required>
+            <input type="text" class="form-control" name="questions[${questionIndex}][options][${optionIndex}][label]" value="${label}" required>
         </div>
         <div class="col-6">
             <div class="content-block img-option-content">
                 <div class="content-item">
                     <div class="input-group">
-                        <input type="file" accept="image/*" class="form-control img-option-image" name="questions[${questionIndex}][img_option_image][]">
+                        <input type="file" accept="image/*" class="form-control img-option-image" name="questions[${questionIndex}][options][${optionIndex}][image]">
                     </div>
                     <div class="preview-box mt-2"></div>
                     <button type="button" class="remove-content-item" title="删除此项">×</button>
@@ -230,7 +230,7 @@ function createImageOptionRow(label = "图A", questionIndex) {
             </div>
         </div>
         <div class="col-2">
-            <label><input type="checkbox" name="questions[${questionIndex}][is_correct][]"> 正确</label>
+            <label><input type="checkbox" name="questions[${questionIndex}][options][${optionIndex}][is_correct]"> 正确</label>
         </div>
         <div class="col-2">
             <button type="button" class="btn btn-sm btn-outline-danger remove-img-option-btn">删除</button>
@@ -243,18 +243,19 @@ function createImageOptionRow(label = "图A", questionIndex) {
  * 生成文本选项行HTML
  * @param {string} label - 选项标签（默认"A"）
  * @param {number} questionIndex - 题目索引
+ * @param {number} optionIndex - 选项索引
  * @returns {string} 文本选项行HTML
  */
-function createTextOptionRow(label = "A", questionIndex) {
+function createTextOptionRow(label = "A", questionIndex, optionIndex) {
     const rowId = `text-option-row-${globalCounter++}`;
     
     return `
-    <div class="text-option-row row align-items-center mb-2" id="${rowId}">
-        <div class="col-2"><input type="text" class="form-control" name="questions[${questionIndex}][option_label][]" value="${label}" required></div>
+    <div class="text-option-row row align-items-center mb-2" id="${rowId}" data-option-index="${optionIndex}">
+        <div class="col-2"><input type="text" class="form-control" name="questions[${questionIndex}][options][${optionIndex}][label]" value="${label}" required></div>
         <div class="col-7">
             <div class="content-block option-content">
                 <div class="content-item">
-                    <textarea class="content-item-text" name="questions[${questionIndex}][option_text][]" placeholder="选项内容..." required></textarea>
+                    <textarea class="content-item-text" name="questions[${questionIndex}][options][${optionIndex}][text]" placeholder="选项内容..." required></textarea>
                     <button type="button" class="remove-content-item" title="删除此项">×</button>
                 </div>
                 <div class="content-controls">
@@ -267,7 +268,7 @@ function createTextOptionRow(label = "A", questionIndex) {
                 </div>
             </div>
         </div>
-        <div class="col-1"><label><input type="checkbox" name="questions[${questionIndex}][is_correct][]"> 正确</label></div>
+        <div class="col-1"><label><input type="checkbox" name="questions[${questionIndex}][options][${optionIndex}][is_correct]"> 正确</label></div>
         <div class="col-2"><button type="button" class="btn btn-sm btn-outline-danger remove-text-option-btn">删除</button></div>
     </div>
     `;
@@ -279,18 +280,19 @@ function createTextOptionRow(label = "A", questionIndex) {
  * @returns {string} 题目块HTML
  */
 function getQuestionBlock(idx) {
+    // 为第一个选项指定索引0
     return `
     <div class="question-block" data-idx="${idx}">
         <span class="remove-question" title="移除题目">&times;</span>
 
         <div class="mb-2">
             <label class="form-label">题号</label>
-            <input type="number" class="form-control" name="question_number" min="1" required>
+            <input type="number" class="form-control" name="questions[${idx}][question_number]" min="1" required>
         </div>
 
         <div class="mb-2">
             <label class="form-label">题型</label>
-            <select class="form-select" name="question_type" required>
+            <select class="form-select" name="questions[${idx}][question_type]" required>
                 <option value="single_choice">单选</option>
                 <option value="multiple_choice">多选</option>
                 <option value="true_false">判断</option>
@@ -304,7 +306,7 @@ function getQuestionBlock(idx) {
             <label class="form-label">题干（默认一个文本框，可添加图片）</label>
             <div class="content-block question-content">
                 <div class="content-item">
-                    <textarea class="content-item-text" name="content_text" placeholder="输入题干文本内容..." required></textarea>
+                    <textarea class="content-item-text" name="questions[${idx}][content_text]" placeholder="输入题干文本内容..." required></textarea>
                 </div>
                 <div class="content-controls">
                     <button type="button" class="btn btn-sm btn-outline-secondary add-image-item">
@@ -316,23 +318,23 @@ function getQuestionBlock(idx) {
 
         <div class="mb-2">
             <label class="form-label">分值</label>
-            <input type="number" class="form-control" name="score" step="0.1" min="0" required>
+            <input type="number" class="form-control" name="questions[${idx}][score]" step="0.1" min="0" required>
         </div>
         <div class="mb-2">
             <label class="form-label">难度（1-5）</label>
-            <input type="number" class="form-control" name="difficulty" min="1" max="5" value="3">
+            <input type="number" class="form-control" name="questions[${idx}][difficulty]" min="1" max="5" value="3">
         </div>
         <div class="mb-2">
             <label class="form-label">标准答案</label>
-            <input type="text" class="form-control" name="standard_answer" required>
+            <input type="text" class="form-control" name="questions[${idx}][standard_answer]" required>
         </div>
         <div class="mb-2">
             <label class="form-label">答案解析</label>
-            <input type="text" class="form-control" name="answer_analysis">
+            <input type="text" class="form-control" name="questions[${idx}][answer_analysis]">
         </div>
         <div class="mb-2">
             <label class="form-label">知识点（用逗号分隔）</label>
-            <input type="text" class="form-control" name="knowledge_points">
+            <input type="text" class="form-control" name="questions[${idx}][knowledge_points]">
         </div>
 
         <!-- 选项区域 -->
@@ -341,7 +343,7 @@ function getQuestionBlock(idx) {
 
             <!-- 文本选项 -->
             <div class="text-options border-end pe-3">
-                ${createTextOptionRow("A", idx)}
+                ${createTextOptionRow("A", idx, 0)}
                 <button type="button" class="btn btn-sm btn-outline-primary add-text-option-btn">+ 添加文本选项</button>
             </div>
 
@@ -424,7 +426,7 @@ $(function(){
             textOptions.find('.text-option-row').not(':first').remove();
             
             // 设置第一个选项为对
-            textOptions.find('.text-option-row:eq(0) input[name^="questions["][name$="][option_label][]"]').val('A');
+            textOptions.find('.text-option-row:eq(0) input[name^="questions["][name$="][label]"]').val('A');
             textOptions.find('.text-option-row:eq(0) .content-item-text').val('对');
             
             // 确保有第二个选项
@@ -435,7 +437,7 @@ $(function(){
             }
             
             // 设置第二个选项为错
-            textOptions.find('.text-option-row:eq(1) input[name^="questions["][name$="][option_label][]"]').val('B');
+            textOptions.find('.text-option-row:eq(1) input[name^="questions["][name$="][label]"]').val('B');
             textOptions.find('.text-option-row:eq(1) .content-item-text').val('错');
             
             // 判断题不允许删除选项
@@ -473,11 +475,42 @@ $(function(){
                 $(this).attr('name', newName);
             });
             
-            // 更新添加按钮的索引数据
-            $(this).find('.add-text-option-btn, .add-img-option-btn').data('question-index', index);
+            // 重新索引当前题目的所有选项
+            reindexOptions($(this), index);
         });
         
         questionIdx = questionBlocks.length; // 更新全局索引
+    }
+
+    // 重新索引单个题目的选项
+    function reindexOptions(questionBlock, questionIndex) {
+        // 处理文本选项
+        const textOptions = questionBlock.find('.text-option-row');
+        textOptions.each(function(optionIndex) {
+            $(this).data('option-index', optionIndex);
+            
+            // 更新选项相关字段的索引
+            $(this).find('[name^="questions[' + questionIndex + '][options]"]').each(function() {
+                const oldName = $(this).attr('name');
+                // 匹配 options[任意数字] 并替换为当前索引
+                const newName = oldName.replace(/\[options\]\[\d+\]/, `[options][${optionIndex}]`);
+                $(this).attr('name', newName);
+            });
+        });
+        
+        // 处理图片选项
+        const imgOptions = questionBlock.find('.img-option-row');
+        imgOptions.each(function(optionIndex) {
+            $(this).data('option-index', optionIndex);
+            
+            // 更新选项相关字段的索引
+            $(this).find('[name^="questions[' + questionIndex + '][options]"]').each(function() {
+                const oldName = $(this).attr('name');
+                // 匹配 options[任意数字] 并替换为当前索引
+                const newName = oldName.replace(/\[options\]\[\d+\]/, `[options][${optionIndex}]`);
+                $(this).attr('name', newName);
+            });
+        });
     }
 
     // 删除内容项（文本或图片）
@@ -493,11 +526,12 @@ $(function(){
         const $contentBlock = $(this).closest('.content-block');
         const questionBlock = $(this).closest('.question-block');
         const questionIndex = questionBlock.data('idx');
-        const optionIndex = $contentBlock.find('.content-item').length;
+        const optionRow = $(this).closest('.text-option-row');
+        const optionIndex = optionRow.data('option-index');
         
         const $newItem = $(`
             <div class="content-item">
-                <textarea class="content-item-text" name="questions[${questionIndex}][option_text_extra][]" placeholder="输入文本内容..."></textarea>
+                <textarea class="content-item-text" name="questions[${questionIndex}][options][${optionIndex}][text_extra][]" placeholder="输入文本内容..."></textarea>
                 <button type="button" class="remove-content-item">×</button>
             </div>
         `);
@@ -511,10 +545,16 @@ $(function(){
         const questionIndex = questionBlock.data('idx');
         
         // 判断是题干图片还是选项图片
-        const isQuestionImage = $(this).closest('.question-content').length > 0;
-        const nameAttr = isQuestionImage 
-            ? `questions[${questionIndex}][question_image][]` 
-            : `questions[${questionIndex}][option_image_extra][]`;
+        let nameAttr;
+        if ($(this).closest('.question-content').length > 0) {
+            // 题干图片
+            nameAttr = `questions[${questionIndex}][question_image][]`;
+        } else {
+            // 选项图片（使用选项索引）
+            const optionRow = $(this).closest('.text-option-row, .img-option-row');
+            const optionIndex = optionRow.data('option-index');
+            nameAttr = `questions[${questionIndex}][options][${optionIndex}][image_extra][]`;
+        }
         
         const $newItem = $(`
             <div class="content-item">
@@ -584,24 +624,27 @@ $(function(){
         // 生成新标签（A、B、C等）
         let newLabel = 'A';
         if (rowCount > 0) {
-            const lastLabel = $textOptions.find('.text-option-row:last input[name^="questions["][name$="][option_label][]"]').val() || '';
+            const lastLabel = $textOptions.find('.text-option-row:last input[name$="[label]"]').val() || '';
             if (lastLabel) {
                 newLabel = String.fromCharCode(lastLabel.charCodeAt(0) + 1);
             }
         }
         
-        // 创建新的文本选项行
-        const newRowHtml = createTextOptionRow(newLabel, questionIndex);
+        // 创建新的文本选项行，使用当前行数作为新选项的索引
+        const newRowHtml = createTextOptionRow(newLabel, questionIndex, rowCount);
         const $newRow = $(newRowHtml);
         
         // 添加到容器中
         $textOptions.find('.add-text-option-btn').before($newRow);
     });
 
-    // 删除文本选项行 - 允许删除所有文本选项
+    // 删除文本选项行
     $('#questions-area').on('click', '.remove-text-option-btn', function(){
-        // 移除当前行，不做数量限制
+        const questionBlock = $(this).closest('.question-block');
+        const questionIndex = questionBlock.data('idx');
         $(this).closest('.text-option-row').remove();
+        // 删除后重新索引选项
+        reindexOptions(questionBlock, questionIndex);
     });
 
     // 添加图片选项行
@@ -614,15 +657,15 @@ $(function(){
         // 生成新标签（图A、图B等）
         let newLabel = '图A';
         if (rowCount > 0) {
-            const lastLabel = $imgOptionsContainer.find('.img-option-row:last input[name^="questions["][name$="][option_label][]"]').val() || '';
+            const lastLabel = $imgOptionsContainer.find('.img-option-row:last input[name$="[label]"]').val() || '';
             if (lastLabel.startsWith('图') && lastLabel.length > 1) {
                 const letter = lastLabel.substring(1);
                 newLabel = '图' + String.fromCharCode(letter.charCodeAt(0) + 1);
             }
         }
         
-        // 创建新的图片选项行
-        const newRowHtml = createImageOptionRow(newLabel, questionIndex);
+        // 创建新的图片选项行，使用当前行数作为新选项的索引
+        const newRowHtml = createImageOptionRow(newLabel, questionIndex, rowCount);
         const $newRow = $(newRowHtml);
         
         // 添加到容器中
@@ -631,7 +674,11 @@ $(function(){
 
     // 删除图片选项行
     $('#questions-area').on('click', '.remove-img-option-btn', function(){
+        const questionBlock = $(this).closest('.question-block');
+        const questionIndex = questionBlock.data('idx');
         $(this).closest('.img-option-row').remove();
+        // 删除后重新索引选项
+        reindexOptions(questionBlock, questionIndex);
     });
 
     // 6. 表单验证和提交处理
@@ -677,7 +724,7 @@ $(function(){
         return isValid;
     }
     
-    // 表单提交处理 - 确保所有数据（包括试卷类型信息）都通过FormData发送
+    // 表单提交处理
     $('#examForm').on('submit', function(e){
         e.preventDefault();
         
@@ -723,3 +770,4 @@ $(function(){
 </script>
 </body>
 </html>
+    

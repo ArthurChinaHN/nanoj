@@ -6,11 +6,12 @@ from flask import Flask
 from .config import Config
 from .extensions import db, api, cors  # ✅ 从 extensions 导入 api 对象
 from .apiVersion.v1.auth import ns as auth_ns  # 导入你的认证命名空间
-from .apiVersion.v1.exam import ns as exam_ns  # 导入考试命名空间
+from .apiVersion.v1.examIn import ns as exam_ns  # 导入考试命名空间
 from flask_migrate import Migrate  # ✅ 在文件顶部导入 Migrate
 from .utils import imgToBase64  # 导入你的工具模块
 
-from .apiVersion.v1.exam2 import ns as exam2_ns  # 导入新的考试命名空间
+from .apiVersion.v1.examOut import ns as exam2_ns  # 导入新的考试命名空间
+from .apiVersion.v1.testNS import upload_ns as upload_ns  # 导入测试命名空间
 
 
 #正确扫描路径使所有包导入
@@ -42,6 +43,7 @@ def create_app():
     api.add_namespace(auth_ns)
     api.add_namespace(exam_ns)  # 注册考试命名空间
     api.add_namespace(exam2_ns)  # 注册新的考试命名空间
+    api.add_namespace(upload_ns)  # 注册测试命名空间
 
     # 可选：创建数据库表（通常在首次运行时使用）
     # with app.app_context():

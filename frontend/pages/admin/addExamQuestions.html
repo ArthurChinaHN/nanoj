@@ -102,6 +102,55 @@
             z-index: 1000;
             display: none;
         }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        .form-group.has-error .form-control {
+            border-color: #dc3545;
+        }
+        .image-preview-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .image-preview-wrapper {
+            position: relative;
+        }
+        .image-preview-wrapper img {
+            max-width: 120px;
+            max-height: 120px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 4px;
+        }
+        .image-remove-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0;
+        }
+        .debug-info {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            display: none;
+        }
         @media (max-width: 768px) {
             .text-options { 
                 border-right: none; 
@@ -120,7 +169,7 @@
             <form id="examForm">
                 <!-- 试卷类型相关信息 -->
                 <div class="row mb-3">
-                    <div class="col-md-3">
+                    <div class="col-md-3 form-group">
                         <label class="form-label">机构</label>
                         <select class="form-select" id="institution" name="institution_code" required>
                             <option value="">请选择</option>
@@ -128,8 +177,9 @@
                             <option value="CCF">中国计算机学会</option>
                             <option value="CEIC">全国青少年信息素养大赛</option>
                         </select>
+                        <div class="error-message" id="institution-error">请选择机构</div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 form-group">
                         <label class="form-label">等级</label>
                         <select class="form-select" id="level" name="level_number" required>
                             <option value="">请选择</option>
@@ -139,8 +189,9 @@
                             <option value="4">四级</option>
                         </select>
                         <input type="hidden" name="exam[level_number]" id="combined-level-number">
+                        <div class="error-message" id="level-error">请选择等级</div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 form-group">
                         <label class="form-label">语言</label>
                         <select class="form-select" id="language" name="language_code" required>
                             <option value="">请选择</option>
@@ -148,12 +199,14 @@
                             <option value="py">python</option>
                             <option value="c++">c++</option>
                         </select>
+                        <div class="error-message" id="language-error">请选择语言</div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 form-group">
                         <label class="form-label">年份</label>
                         <input type="number" class="form-control" name="exam_year" min="2000" max="2100" required>
+                        <div class="error-message" id="year-error">请输入有效的年份</div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-2 form-group">
                         <label class="form-label">月份</label>
                         <select class="form-select" id="exam_month" name="exam_month" required>
                             <option value="">请选择</option>
@@ -170,6 +223,7 @@
                             <option value="11">11月</option>
                             <option value="12">12月</option>
                         </select>
+                        <div class="error-message" id="month-error">请选择月份</div>
                     </div>
                 </div>
                 <hr>
@@ -183,12 +237,23 @@
                     </button>
                     <span id="question-count" class="ms-3 text-muted">已添加题目：0道</span>
                 </div>
+                <div class="mb-3">
+                    <button type="button" class="btn btn-outline-secondary" id="show-debug-info">
+                        <i class="bi bi-code"></i> 显示调试信息
+                    </button>
+                </div>
                 <div class="clearfix">
                     <button type="submit" class="btn btn-success float-end">
                         <i class="bi bi-upload"></i> 批量提交
                     </button>
                 </div>
-            <div id="submit-progress"></div>
+                <div id="submit-progress"></div>
+                
+                <!-- 调试信息区域 -->
+                <div class="debug-info" id="debug-info">
+                    <h5>调试信息</h5>
+                    <div id="debug-content"></div>
+                </div>
             </form>
         </div>
     </div>
@@ -210,8 +275,9 @@ function createImageOptionRow(label = "图A", questionIndex, optionIndex) {
     
     return `
     <div class="img-option-row row align-items-center mb-2" id="${rowId}" data-option-index="${optionIndex}">
-        <div class="col-2">
+        <div class="col-2 form-group">
             <input type="text" class="form-control" name="questions[${questionIndex}][options][${optionIndex}][label]" value="${label}" required>
+            <div class="error-message">请输入选项标签</div>
         </div>
         <div class="col-6">
             <div class="content-block img-option-content">
@@ -219,7 +285,7 @@ function createImageOptionRow(label = "图A", questionIndex, optionIndex) {
                     <div class="input-group">
                         <input type="file" accept="image/*" class="form-control img-option-image" name="questions[${questionIndex}][options][${optionIndex}][image]">
                     </div>
-                    <div class="preview-box mt-2"></div>
+                    <div class="image-preview-container"></div>
                     <button type="button" class="remove-content-item" title="删除此项">×</button>
                 </div>
                 <div class="content-controls">
@@ -251,11 +317,15 @@ function createTextOptionRow(label = "A", questionIndex, optionIndex) {
     
     return `
     <div class="text-option-row row align-items-center mb-2" id="${rowId}" data-option-index="${optionIndex}">
-        <div class="col-2"><input type="text" class="form-control" name="questions[${questionIndex}][options][${optionIndex}][label]" value="${label}" required></div>
+        <div class="col-2 form-group">
+            <input type="text" class="form-control" name="questions[${questionIndex}][options][${optionIndex}][label]" value="${label}" required>
+            <div class="error-message">请输入选项标签</div>
+        </div>
         <div class="col-7">
             <div class="content-block option-content">
-                <div class="content-item">
+                <div class="content-item form-group">
                     <textarea class="content-item-text" name="questions[${questionIndex}][options][${optionIndex}][text]" placeholder="选项内容..." required></textarea>
+                    <div class="error-message">请输入选项内容</div>
                     <button type="button" class="remove-content-item" title="删除此项">×</button>
                 </div>
                 <div class="content-controls">
@@ -280,17 +350,17 @@ function createTextOptionRow(label = "A", questionIndex, optionIndex) {
  * @returns {string} 题目块HTML
  */
 function getQuestionBlock(idx) {
-    // 为第一个选项指定索引0
     return `
     <div class="question-block" data-idx="${idx}">
         <span class="remove-question" title="移除题目">&times;</span>
 
-        <div class="mb-2">
+        <div class="mb-2 form-group">
             <label class="form-label">题号</label>
             <input type="number" class="form-control" name="questions[${idx}][question_number]" min="1" required>
+            <div class="error-message">请输入有效的题号</div>
         </div>
 
-        <div class="mb-2">
+        <div class="mb-2 form-group">
             <label class="form-label">题型</label>
             <select class="form-select" name="questions[${idx}][question_type]" required>
                 <option value="single_choice">单选</option>
@@ -302,31 +372,35 @@ function getQuestionBlock(idx) {
             </select>
         </div>
 
-        <div class="mb-2">
+        <div class="mb-2 form-group">
             <label class="form-label">题干（默认一个文本框，可添加图片）</label>
             <div class="content-block question-content">
-                <div class="content-item">
+                <div class="content-item form-group">
                     <textarea class="content-item-text" name="questions[${idx}][content_text]" placeholder="输入题干文本内容..." required></textarea>
+                    <div class="error-message">请输入题干内容</div>
                 </div>
                 <div class="content-controls">
                     <button type="button" class="btn btn-sm btn-outline-secondary add-image-item">
-                        <i class="bi bi-image"></i> 添加图片
+                        <i class="bi bi-image"></i> 添加图片上传框
                     </button>
                 </div>
             </div>
         </div>
 
-        <div class="mb-2">
+        <div class="mb-2 form-group">
             <label class="form-label">分值</label>
             <input type="number" class="form-control" name="questions[${idx}][score]" step="0.1" min="0" required>
+            <div class="error-message">请输入有效的分值</div>
         </div>
-        <div class="mb-2">
+        <div class="mb-2 form-group">
             <label class="form-label">难度（1-5）</label>
             <input type="number" class="form-control" name="questions[${idx}][difficulty]" min="1" max="5" value="3">
+            <div class="error-message">难度必须在1-5之间</div>
         </div>
-        <div class="mb-2">
+        <div class="mb-2 form-group">
             <label class="form-label">标准答案</label>
             <input type="text" class="form-control" name="questions[${idx}][standard_answer]" required>
+            <div class="error-message">请输入标准答案</div>
         </div>
         <div class="mb-2">
             <label class="form-label">答案解析</label>
@@ -356,6 +430,110 @@ function getQuestionBlock(idx) {
     `;
 }
 
+// 显示错误信息
+function showError(element, message) {
+    const $formGroup = element.closest('.form-group');
+    $formGroup.addClass('has-error');
+    const $errorElement = $formGroup.find('.error-message');
+    $errorElement.text(message).show();
+}
+
+// 隐藏错误信息
+function hideError(element) {
+    const $formGroup = element.closest('.form-group');
+    $formGroup.removeClass('has-error');
+    const $errorElement = $formGroup.find('.error-message');
+    $errorElement.hide();
+}
+
+// 验证单个输入字段
+function validateField(element) {
+    const $element = $(element);
+    const value = $element.val();
+    const name = $element.attr('name');
+    let isValid = true;
+    let errorMessage = '';
+    
+    // 清除之前的错误状态
+    hideError($element);
+    
+    // 必填字段验证
+    if ($element.prop('required') && (!value || value.trim() === '')) {
+        isValid = false;
+        errorMessage = '此字段为必填项';
+    } 
+    // 数字验证
+    else if ($element.attr('type') === 'number') {
+        const min = parseFloat($element.attr('min')) || 0;
+        const max = parseFloat($element.attr('max')) || Infinity;
+        const numValue = parseFloat(value);
+        
+        if (isNaN(numValue) || numValue < min || numValue > max) {
+            isValid = false;
+            errorMessage = `请输入${min}到${max}之间的数字`;
+        }
+    }
+    
+    // 显示错误信息
+    if (!isValid) {
+        showError($element, errorMessage);
+    }
+    
+    return isValid;
+}
+
+// 收集表单数据为JSON格式（用于调试）
+function collectFormDataAsJson() {
+    const formData = {
+        institution_code: $('#institution').val(),
+        level_number: $('#level').val(),
+        combined_level_number: $('#combined-level-number').val(),
+        language_code: $('#language').val(),
+        exam_year: $('#examForm input[name="exam_year"]').val(),
+        exam_month: $('#exam_month').val(),
+        questions: []
+    };
+    
+    // 收集题目数据
+    $('.question-block').each(function(index) {
+        const $block = $(this);
+        const question = {
+            question_number: $block.find('input[name$="[question_number]"]').val(),
+            question_type: $block.find('select[name$="[question_type]"]').val(),
+            content_text: $block.find('textarea[name$="[content_text]"]').val(),
+            score: $block.find('input[name$="[score]"]').val(),
+            difficulty: $block.find('input[name$="[difficulty]"]').val(),
+            standard_answer: $block.find('input[name$="[standard_answer]"]').val(),
+            answer_analysis: $block.find('input[name$="[answer_analysis]"]').val(),
+            knowledge_points: $block.find('input[name$="[knowledge_points]"]').val(),
+            options: [],
+            image_count: $block.find('.content-image').length
+        };
+        
+        // 收集选项数据
+        $block.find('.text-option-row, .img-option-row').each(function() {
+            const $option = $(this);
+            const option = {
+                label: $option.find('input[name$="[label]"]').val(),
+                text: $option.find('.content-item-text').val() || '',
+                is_correct: $option.find('input[name$="[is_correct]"]').is(':checked')
+            };
+            question.options.push(option);
+        });
+        
+        formData.questions.push(question);
+    });
+    
+    return formData;
+}
+
+// 显示调试信息
+function displayDebugInfo() {
+    const formData = collectFormDataAsJson();
+    $('#debug-content').html(`<pre>${JSON.stringify(formData, null, 2)}</pre>`);
+    $('#debug-info').toggle();
+}
+
 $(function(){
     // 1. 级别编码处理逻辑
     function updateCombinedLevelNumber() {
@@ -372,6 +550,11 @@ $(function(){
             }
         }
         $('#combined-level-number').val(combinedLevel);
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     }
 
     // 监听机构和等级变化，实时更新组合级别
@@ -390,6 +573,16 @@ $(function(){
         const newQuestion = $(getQuestionBlock(questionIdx++));
         $('#questions-area').append(newQuestion);
         updateQuestionCount();
+        
+        // 为新添加的字段绑定验证事件
+        newQuestion.find('input, select, textarea').on('blur', function() {
+            validateField(this);
+        });
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
     
     // 4. 清空题目功能
@@ -399,6 +592,11 @@ $(function(){
             questionIdx = 0; // 重置索引
             globalCounter = 1; // 重置计数器
             updateQuestionCount();
+            
+            // 更新调试信息
+            if ($('#debug-info').is(':visible')) {
+                displayDebugInfo();
+            }
         }
     });
     
@@ -448,6 +646,11 @@ $(function(){
             questionBlock.find('.remove-text-option-btn').prop('disabled', false);
             questionBlock.find('.text-options .add-text-option-btn').show();
         }
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     /* -------------------- 事件委托 - 处理所有动态元素 -------------------- */
@@ -458,6 +661,11 @@ $(function(){
             $(this).closest('.question-block').remove(); 
             updateQuestionCount();
             reindexQuestions(); // 重新索引题目
+            
+            // 更新调试信息
+            if ($('#debug-info').is(':visible')) {
+                displayDebugInfo();
+            }
         }
     });
 
@@ -517,6 +725,11 @@ $(function(){
     $('#questions-area').on('click', '.remove-content-item', function(e){
         e.stopPropagation();
         $(this).closest('.content-item').remove();
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     // 添加文本项
@@ -530,12 +743,23 @@ $(function(){
         const optionIndex = optionRow.data('option-index');
         
         const $newItem = $(`
-            <div class="content-item">
+            <div class="content-item form-group">
                 <textarea class="content-item-text" name="questions[${questionIndex}][options][${optionIndex}][text_extra][]" placeholder="输入文本内容..."></textarea>
+                <div class="error-message">请输入文本内容</div>
                 <button type="button" class="remove-content-item">×</button>
             </div>
         `);
         $contentBlock.find('.content-controls').before($newItem);
+        
+        // 绑定验证事件
+        $newItem.find('textarea').on('blur', function() {
+            validateField(this);
+        });
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     // 添加图片项
@@ -546,72 +770,109 @@ $(function(){
         
         // 判断是题干图片还是选项图片
         let nameAttr;
-        if ($(this).closest('.question-content').length > 0) {
-            // 题干图片
-            nameAttr = `questions[${questionIndex}][question_image][]`;
+        let isQuestionImage = $(this).closest('.question-content').length > 0;
+        
+        if (isQuestionImage) {
+            // 题干图片，使用独立的数组索引确保每张图片都能被正确提交
+            const imageCount = $contentBlock.find('.content-image').length;
+            nameAttr = `questions[${questionIndex}][question_images][${imageCount}]`;
         } else {
             // 选项图片（使用选项索引）
             const optionRow = $(this).closest('.text-option-row, .img-option-row');
             const optionIndex = optionRow.data('option-index');
-            nameAttr = `questions[${questionIndex}][options][${optionIndex}][image_extra][]`;
+            const imageCount = $contentBlock.find('.content-image').length;
+            nameAttr = `questions[${questionIndex}][options][${optionIndex}][image_extra][${imageCount}]`;
         }
         
+        // 创建新的图片上传项
         const $newItem = $(`
             <div class="content-item">
                 <div class="input-group">
                     <input type="file" accept="image/*" class="form-control content-image" name="${nameAttr}">
                 </div>
-                <div class="preview-box mt-2"></div>
+                <div class="image-preview-container"></div>
                 <button type="button" class="remove-content-item">×</button>
             </div>
         `);
         $contentBlock.find('.content-controls').before($newItem);
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
-    // 内容图片上传预览
+    // 内容图片上传预览（支持多图）
     $('#questions-area').on('change', '.content-image', function(){
-        const files = this.files;
-        const $previewBox = $(this).closest('.content-item').find('.preview-box');
-        $previewBox.empty();
+        const fileInput = this;
+        const files = fileInput.files;
+        const $previewContainer = $(this).closest('.content-item').find('.image-preview-container');
         
-        Array.from(files).forEach(file => {
-            if(!file.type.startsWith('image/')) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                $previewBox.append(`
-                    <div class="image-preview-item d-inline-block me-2 mb-2 position-relative">
-                        <img src="${e.target.result}" style="max-width:90px;border:1px solid #ddd;">
-                        <button type="button" class="remove-image-btn position-absolute top-0 end-0">×</button>
-                    </div>`);
-            };
-            reader.readAsDataURL(file);
-        });
+        // 清除现有预览
+        $previewContainer.empty();
+        
+        if (files && files.length > 0) {
+            // 为每个文件创建预览
+            Array.from(files).forEach((file, index) => {
+                if (!file.type.startsWith('image/')) return;
+                
+                const reader = new FileReader();
+                reader.onload = e => {
+                    // 创建预览元素并添加删除按钮
+                    const previewId = `preview-${$(fileInput).attr('name')}-${index}`;
+                    $previewContainer.append(`
+                        <div class="image-preview-wrapper" id="${previewId}">
+                            <img src="${e.target.result}" alt="图片预览 ${index + 1}">
+                            <button type="button" class="image-remove-btn" 
+                                    data-input-name="${$(fileInput).attr('name')}" 
+                                    data-file-index="${index}">×</button>
+                        </div>
+                    `);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     // 图片选项上传预览
     $('#questions-area').on('change', '.img-option-image', function(){
-        const files = this.files;
-        const $previewBox = $(this).closest('.content-item').find('.preview-box');
-        $previewBox.empty();
+        const fileInput = this;
+        const files = fileInput.files;
+        const $previewContainer = $(this).closest('.content-item').find('.image-preview-container');
         
-        Array.from(files).forEach(file => {
-            if(!file.type.startsWith('image/')) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                $previewBox.append(`
-                    <div class="image-preview-item d-inline-block me-2 mb-2 position-relative">
-                        <img src="${e.target.result}" style="max-width:90px;border:1px solid #ddd;">
-                        <button type="button" class="remove-image-btn position-absolute top-0 end-0">×</button>
-                    </div>`);
-            };
-            reader.readAsDataURL(file);
-        });
+        // 清除现有预览
+        $previewContainer.empty();
+        
+        if (files && files.length > 0) {
+            Array.from(files).forEach((file, index) => {
+                if (!file.type.startsWith('image/')) return;
+                
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const previewId = `img-option-preview-${$(fileInput).attr('name')}-${index}`;
+                    $previewContainer.append(`
+                        <div class="image-preview-wrapper" id="${previewId}">
+                            <img src="${e.target.result}" alt="选项图片预览 ${index + 1}">
+                            <button type="button" class="image-remove-btn" 
+                                    data-input-name="${$(fileInput).attr('name')}" 
+                                    data-file-index="${index}">×</button>
+                        </div>
+                    `);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
     });
 
     // 删除单个图片预览
-    $('#questions-area').on('click', '.remove-image-btn', function(e){
+    $('#questions-area').on('click', '.image-remove-btn', function(e){
         e.stopPropagation();
-        $(this).closest('.image-preview-item').remove();
+        $(this).closest('.image-preview-wrapper').remove();
     });
 
     // 添加文本选项行
@@ -636,6 +897,16 @@ $(function(){
         
         // 添加到容器中
         $textOptions.find('.add-text-option-btn').before($newRow);
+        
+        // 为新添加的字段绑定验证事件
+        $newRow.find('input, textarea').on('blur', function() {
+            validateField(this);
+        });
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     // 删除文本选项行
@@ -645,6 +916,11 @@ $(function(){
         $(this).closest('.text-option-row').remove();
         // 删除后重新索引选项
         reindexOptions(questionBlock, questionIndex);
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     // 添加图片选项行
@@ -670,6 +946,16 @@ $(function(){
         
         // 添加到容器中
         $imgOptionsContainer.find('.add-img-option-btn').before($newRow);
+        
+        // 为新添加的字段绑定验证事件
+        $newRow.find('input').on('blur', function() {
+            validateField(this);
+        });
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
     });
 
     // 删除图片选项行
@@ -679,6 +965,16 @@ $(function(){
         $(this).closest('.img-option-row').remove();
         // 删除后重新索引选项
         reindexOptions(questionBlock, questionIndex);
+        
+        // 更新调试信息
+        if ($('#debug-info').is(':visible')) {
+            displayDebugInfo();
+        }
+    });
+
+    // 绑定输入验证事件
+    $('#examForm').on('blur', 'input, select, textarea', function() {
+        validateField(this);
     });
 
     // 6. 表单验证和提交处理
@@ -686,11 +982,19 @@ $(function(){
         let isValid = true;
         let errorMsg = '';
         
+        // 验证所有字段
+        $('#examForm input, #examForm select, #examForm textarea').each(function() {
+            if (!validateField(this)) {
+                isValid = false;
+            }
+        });
+        
         // 验证基础信息
         const combinedLevel = $('#combined-level-number').val();
         if (!combinedLevel) {
             errorMsg += '请先选择机构和等级\n';
             isValid = false;
+            showError($('#level'), '请先选择机构和等级');
         }
         
         // 验证至少有一个题目
@@ -712,6 +1016,13 @@ $(function(){
                 
                 if (textOptionCount === 0 && imgOptionCount === 0) {
                     errorMsg += `题目${index+1}：请至少添加一个选项（文本或图片）\n`;
+                    isValid = false;
+                }
+                
+                // 验证至少有一个正确选项
+                const correctOptions = block.find('input[name$="[is_correct]"]:checked').length;
+                if (correctOptions === 0) {
+                    errorMsg += `题目${index+1}：请至少选择一个正确选项\n`;
                     isValid = false;
                 }
             }
@@ -737,16 +1048,27 @@ $(function(){
         // 创建FormData对象，自动收集所有表单数据
         const formData = new FormData(this);
         
+        // 调试：打印所有表单数据（可在浏览器控制台查看）
+        console.log('提交的表单数据:');
+        for (let [key, value] of formData.entries()) {
+            if (value instanceof File) {
+                console.log(`${key}: 文件 - ${value.name} (${value.size} bytes)`);
+            } else {
+                console.log(`${key}: ${value}`);
+            }
+        }
+        
         // 显示提交进度
         $('#submit-progress').text('正在提交...').show();
         
         // AJAX提交
         $.ajax({
-            url: 'http://127.0.0.1:5000/exam/add_question_with_options',
+            url: 'http://127.0.0.1:5000/examIn/add_question_with_options',
             type: 'POST',
             data: formData,
             processData: false,
             contentType: false,
+            timeout: 30000, // 30秒超时
             success: function(response) {
                 $('#submit-progress').text('提交成功！');
                 setTimeout(() => {
@@ -755,17 +1077,41 @@ $(function(){
                 }, 1500);
             },
             error: function(xhr, status, error) {
+                let errorMessage = '';
+                switch(status) {
+                    case 'timeout':
+                        errorMessage = '请求超时，请检查网络或尝试较小的图片';
+                        break;
+                    case 'error':
+                        errorMessage = xhr.responseJSON?.msg || `服务器错误: ${xhr.status} ${xhr.statusText}`;
+                        break;
+                    case 'abort':
+                        errorMessage = '请求被中止';
+                        break;
+                    default:
+                        errorMessage = `提交失败: ${error}`;
+                }
+                
                 $('#submit-progress').text('提交失败！');
                 setTimeout(() => {
                     $('#submit-progress').hide();
-                    alert('提交失败: ' + (xhr.responseJSON?.msg || error));
+                    alert(errorMessage);
+                    console.error('错误详情:', xhr, status, error);
                 }, 1500);
             }
         });
     });
 
+    // 显示/隐藏调试信息
+    $('#show-debug-info').click(displayDebugInfo);
+
     // 初始化 - 添加一个题目
     $('#add-question-btn').trigger('click');
+    
+    // 为初始字段绑定验证事件
+    $('#examForm input, #examForm select, #examForm textarea').on('blur', function() {
+        validateField(this);
+    });
 });
 </script>
 </body>
